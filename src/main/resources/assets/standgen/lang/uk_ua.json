@@ -178,5 +178,6 @@
   "standgen.skill.time_slow": "Сповільнення часу",
   "standgen.skill.mount": "Верхи",
   "standgen.skill.takeoff": "Зліт",
-  "standgen.menu.var_btn": "Покрас: %s (натисни, щоб змінити)"
+  "standgen.menu.var_btn": "Покрас: %s (натисни, щоб змінити)",
+  "standgen.menu.ult_weak": "(слабший до Енду)"
 }

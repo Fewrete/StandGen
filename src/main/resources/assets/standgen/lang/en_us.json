@@ -178,5 +178,6 @@
   "standgen.skill.time_slow": "Time Slow",
   "standgen.skill.mount": "Ride",
   "standgen.skill.takeoff": "Take-off",
-  "standgen.menu.var_btn": "Colour: %s (click to change)"
+  "standgen.menu.var_btn": "Colour: %s (click to change)",
+  "standgen.menu.ult_weak": "(weaker until the End)"
 }

@@ -537,6 +537,9 @@ public final class StandRuntime {
         return true;
     }
 
+    /** Ультимейти до входу в Енд діють на цю частку сили (шкода, радіус, тривалість, лікування). */
+    public static final float ULT_WEAK = 0.65f;
+
     public static void useAbility(ServerPlayerEntity p, int slot) {
         StandData d = StandManager.get(p.getServer()).get(p.getUuid());
         if (d == null) { msg(p, "msg.standgen.no_stand", Formatting.RED); return; }
@@ -568,7 +571,21 @@ public final class StandRuntime {
             toggleStance(p);
             return;
         }
-        if (Abilities.execute(sk, p, s, d)) {
+        // до входу в Енд усі ультимейти (слот 4) слабші: на час здібності зменшуємо силу, радіус і майстерність
+        boolean weak = slot == 3 && sk != Skill.TIME_SLOW && !d.reachedEnd();
+        int power0 = d.power, range0 = d.range, mastery0 = d.mastery;
+        if (weak) {
+            d.power = Math.round(power0 * ULT_WEAK);
+            d.range = Math.round(range0 * ULT_WEAK);
+            d.mastery = Math.round(mastery0 * ULT_WEAK);
+        }
+        boolean ok;
+        try {
+            ok = Abilities.execute(sk, p, s, d);
+        } finally {
+            d.power = power0; d.range = range0; d.mastery = mastery0;
+        }
+        if (ok) {
             cd[slot] = now + Abilities.cooldown(sk, d);
             msg(p, "msg.standgen.used", Formatting.LIGHT_PURPLE, sk.text());
         }

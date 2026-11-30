@@ -195,6 +195,9 @@ public class StandScreen extends Screen {
                 String src = i == 2 ? (beast ? "animal" : "form") : (elemental && side) ? "element" : (beast && (side || (i == 0 && sk == Skill.MOUNT) || (i == 0 && sk == Skill.TAKEOFF))) ? "animal" : "type";
                 line.append(Text.literal("   ")).append(Text.translatable("standgen.menu.src." + src).formatted(Formatting.DARK_GRAY));
             }
+            if (i == 3 && sk != Skill.TIME_SLOW && !sd.reachedEnd()) {
+                line.append(Text.literal("  ")).append(Text.translatable("standgen.menu.ult_weak").formatted(Formatting.RED));
+            }
             ctx.drawText(textRenderer, line, x, 74 + i * 18, open ? 0x55FF55 : GRAY, true);
         }
         if (d.canEdit()) {
