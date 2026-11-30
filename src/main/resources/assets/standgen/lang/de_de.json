@@ -174,5 +174,9 @@
   "standgen.element.fire_alt": "Blaues Feuer",
   "standgen.element.water_alt": "Tropisches Wasser",
   "standgen.element.ice_alt": "Tiefblaues Eis",
-  "standgen.element.sand_alt": "Roter Sand"
+  "standgen.element.sand_alt": "Roter Sand",
+  "standgen.skill.time_slow": "Zeitlupe",
+  "standgen.skill.mount": "Reiten",
+  "standgen.skill.takeoff": "Abheben",
+  "standgen.menu.var_btn": "Färbung: %s (Klick zum Wechseln)"
 }

@@ -50,29 +50,28 @@ public final class AnimalRide {
         p.sendMessage(Text.translatable(key).formatted(f), true);
     }
 
-    /** Клавіша "осідлати / ширяти". */
-    public static void mount(ServerPlayerEntity p) {
+    /** Клавіша H і здібності Верхи/Зліт. true = дію виконано (для перезарядки). */
+    public static boolean mount(ServerPlayerEntity p) {
         StandData d = StandManager.get(p.getServer()).get(p.getUuid());
-        if (d == null) { msg(p, "msg.standgen.no_stand", Formatting.RED); return; }
-        if (d.baseForm() != StandForm.ANIMAL || d.animal == Animal.NONE) { msg(p, "msg.standgen.no_beast", Formatting.RED); return; }
+        if (d == null) { msg(p, "msg.standgen.no_stand", Formatting.RED); return false; }
+        if (d.form != StandForm.ANIMAL || d.animal == Animal.NONE) { msg(p, "msg.standgen.no_beast", Formatting.RED); return false; }
         Animal an = d.animal;
         StandEntity s = StandRuntime.getStand(p);
         if (an.glides()) {
-            if (isGliding(p.getUuid())) endGlide(p, true);
-            else if (s == null) msg(p, "msg.standgen.summon_first", Formatting.RED);
-            else startGlide(p);
-        } else if (an.rideable()) {
-            if (s != null && p.getVehicle() == s) {
-                p.stopRiding();
-            } else if (s == null) {
-                msg(p, "msg.standgen.summon_first", Formatting.RED);
-            } else {
-                s.refreshPositionAndAngles(p.getX(), p.getY(), p.getZ(), p.getYaw(), 0f);
-                p.startRiding(s, true);
-            }
-        } else {
-            msg(p, "msg.standgen.not_rideable", Formatting.YELLOW);
+            if (isGliding(p.getUuid())) { endGlide(p, true); return true; }
+            if (s == null) { msg(p, "msg.standgen.summon_first", Formatting.RED); return false; }
+            startGlide(p);
+            return true;
         }
+        if (an.rideable()) {
+            if (s != null && p.getVehicle() == s) { p.stopRiding(); return true; }
+            if (s == null) { msg(p, "msg.standgen.summon_first", Formatting.RED); return false; }
+            s.refreshPositionAndAngles(p.getX(), p.getY(), p.getZ(), p.getYaw(), 0f);
+            p.startRiding(s, true);
+            return true;
+        }
+        msg(p, "msg.standgen.not_rideable", Formatting.YELLOW);
+        return false;
     }
 
     private static void startGlide(ServerPlayerEntity p) {

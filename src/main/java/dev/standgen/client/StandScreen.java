@@ -27,6 +27,7 @@ public class StandScreen extends Screen {
     private ButtonWidget formBtn;
     private ButtonWidget elemBtn;
     private ButtonWidget animBtn;
+    private ButtonWidget varBtn;
     private int page;
 
     public StandScreen() { super(Text.translatable("standgen.menu.title")); }
@@ -39,13 +40,17 @@ public class StandScreen extends Screen {
         formBtn = null;
         elemBtn = null;
         animBtn = null;
+        varBtn = null;
         addDrawableChild(ButtonWidget.builder(Text.literal("<"), b -> setPage(0)).dimensions(width / 2 - 8, height - 28, 28, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal(">"), b -> setPage(1)).dimensions(width / 2 + 22, height - 28, 28, 20).build());
         if (page == 1) {
             if (d != null && d.canEdit()) {
                 elemBtn = addDrawableChild(ButtonWidget.builder(Text.empty(), b -> cycleElement())
                         .dimensions(width / 2 - 150, height - 28, 140, 20).build());
+                // кнопки змінюють лише свою форму: стихію й покрас (форма Стихія), тварину (форма Тварина); видимість у render
                 animBtn = addDrawableChild(ButtonWidget.builder(Text.empty(), b -> cycleAnimal())
+                        .dimensions(width / 2 - 150, height - 28, 140, 20).build());
+                varBtn = addDrawableChild(ButtonWidget.builder(Text.empty(), b -> toggleVariant())
                         .dimensions(width / 2 - 150, height - 52, 140, 20).build());
             }
         } else if (d != null && d.canEdit()) {
@@ -72,6 +77,12 @@ public class StandScreen extends Screen {
         init();
     }
 
+    private void toggleVariant() {
+        PacketByteBuf buf = PacketByteBufs.create();
+        buf.writeInt(6); buf.writeInt(0); buf.writeFloat(0f);
+        ClientPlayNetworking.send(StandGenMod.EDIT, buf);
+    }
+
     private void cycleAnimal() {
         StandClientData d = StandClientData.current;
         if (d == null) return;
@@ -84,9 +95,7 @@ public class StandScreen extends Screen {
         StandClientData d = StandClientData.current;
         if (d == null) return;
         PacketByteBuf buf = PacketByteBufs.create();
-        // індекс: 0 = немає, 2*(стихія-1)+1 = звичайний покрас, +1 = рідкісний; кнопка проходить усі по колу
-        int cur = d.element() == 0 ? 0 : 2 * (d.element() - 1) + 1 + Math.max(0, d.variant());
-        buf.writeInt(4); buf.writeInt(cur + 1); buf.writeFloat(0f);
+        buf.writeInt(4); buf.writeInt(d.element() + 1); buf.writeFloat(0f);
         ClientPlayNetworking.send(StandGenMod.EDIT, buf);
     }
 
@@ -183,15 +192,25 @@ public class StandScreen extends Screen {
                     : Text.translatable("msg.standgen.skill_locked", key, sk.text(), sd.unlockStage(i));
             if (!support) {
                 boolean side = i == 1 || i == 3;
-                String src = i == 2 ? (beast ? "animal" : "form") : (elemental && side) ? "element" : (beast && side) ? "animal" : "type";
+                String src = i == 2 ? (beast ? "animal" : "form") : (elemental && side) ? "element" : (beast && (side || (i == 0 && sk == Skill.MOUNT) || (i == 0 && sk == Skill.TAKEOFF))) ? "animal" : "type";
                 line.append(Text.literal("   ")).append(Text.translatable("standgen.menu.src." + src).formatted(Formatting.DARK_GRAY));
             }
             ctx.drawText(textRenderer, line, x, 74 + i * 18, open ? 0x55FF55 : GRAY, true);
         }
         if (d.canEdit()) {
             ctx.drawText(textRenderer, Text.translatable("standgen.menu.edit"), x, 74 + 4 * 18 + 8, 0xFF5555, true);
-            if (elemBtn != null) elemBtn.setMessage(Text.translatable("standgen.menu.elem_btn", sd.element.text(sd.variant == 1)));
-            if (animBtn != null) animBtn.setMessage(Text.translatable("standgen.menu.anim_btn", sd.animal.text()));
+            if (elemBtn != null) {
+                elemBtn.visible = elemental;
+                elemBtn.setMessage(Text.translatable("standgen.menu.elem_btn", sd.element.text()));
+            }
+            if (varBtn != null) {
+                varBtn.visible = elemental;
+                varBtn.setMessage(Text.translatable("standgen.menu.var_btn", sd.element.text(sd.variant == 1)));
+            }
+            if (animBtn != null) {
+                animBtn.visible = beast;
+                animBtn.setMessage(Text.translatable("standgen.menu.anim_btn", sd.animal.text()));
+            }
         }
         ctx.drawCenteredTextWithShadow(textRenderer, Text.literal("2 / 2"), width / 2 + 6, height - 42, GRAY);
     }

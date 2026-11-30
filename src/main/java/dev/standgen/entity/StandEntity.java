@@ -361,9 +361,13 @@ public class StandEntity extends LivingEntity {
         };
     }
 
+    private Vec3d lastCheckPos = Vec3d.ZERO;
+    private int stuckTicks;
+
     /**
      * Рух тварин. Кожна має свою манеру: собака бігає навколо й кидається, ведмідь важко йде позаду,
-     * орел кружляє високо і пікірує, кінь іде поруч і розганяється на ворога. Під час їзди рухом керує гравець.
+     * орел кружляє високо і пікірує, кінь іде поруч і розганяється на ворога. Вони ходять по землі й не проходять крізь блоки:
+     * само перестрибують блок заввишки в 1, а якщо застрягли чи відстали, з'являються біля власника. Під час їзди рухом керує гравець.
      */
     private void beastMove(ServerPlayerEntity owner, StandData d) {
         Animal an = d.animal;
@@ -373,34 +377,42 @@ public class StandEntity extends LivingEntity {
             ride(owner, d, an);
             return;
         }
-        noClip = true;
-        setNoGravity(true);
-        setVelocity(Vec3d.ZERO);
-
         float yawRad = owner.getBodyYaw() * 0.017453292f;
         Vec3d fwd = new Vec3d(-MathHelper.sin(yawRad), 0, MathHelper.cos(yawRad));
         Vec3d right = new Vec3d(-MathHelper.cos(yawRad), 0, -MathHelper.sin(yawRad));
+
+        if (glide) {                      // орел тримає гравця лапами зверху й несе його (без колізій, прилипає до гравця)
+            noClip = true;
+            setNoGravity(true);
+            setVelocity(Vec3d.ZERO);
+            target = null;
+            Vec3d np = getPos().lerp(owner.getPos().add(0, 0.6, 0), 0.95);
+            setPosition(np.x, np.y, np.z);
+            float ny = MathHelper.lerpAngleDegrees(0.9f, getYaw(), owner.getYaw());
+            setYaw(ny); setBodyYaw(ny); setHeadYaw(ny);
+            setPitch(owner.getPitch());
+            return;
+        }
+
+        boolean flying = an == Animal.EAGLE;
+        noClip = false;
+        setNoGravity(flying);
+        setPitch(0f);
+
         Vec3d goal;
-        double lerp = 0.3;
+        double speed;
         float faceYaw = owner.getHeadYaw();
         boolean faceMove = true;
-        float pitchOut = 0f;
         double t = age;
-        if (glide) {                      // орел тримає гравця лапами зверху й несе його
-            goal = owner.getPos().add(0, 0.6, 0);
-            lerp = 0.95;
-            faceYaw = owner.getYaw();
-            faceMove = false;
-            pitchOut = owner.getPitch();
-        } else if (target != null) {
+        if (target != null) {
             Vec3d tp = target.getPos();
             Vec3d dir = tp.subtract(getPos()).multiply(1, 0, 1);
             dir = dir.lengthSquared() < 1.0E-4 ? new Vec3d(0, 0, 1) : dir.normalize();
             switch (an) {
-                case DOG -> { goal = tp.subtract(dir.multiply(0.9)); lerp = 0.75; }                 // кидається впритул
-                case EAGLE -> { goal = tp.add(0, 0.7, 0); lerp = 0.7; }                             // пікірує на ціль
-                case BEAR -> { goal = tp.subtract(dir.multiply(1.5)); lerp = 0.3; }                 // повільний і важкий
-                default -> { goal = tp.subtract(dir.multiply(1.6)); lerp = 0.55; }                  // кінь розганяється
+                case DOG -> { goal = tp.subtract(dir.multiply(0.9)); speed = 0.7; }                  // кидається впритул
+                case EAGLE -> { goal = tp.add(0, 0.7, 0); speed = 0.8; }                             // пікірує на ціль
+                case BEAR -> { goal = tp.subtract(dir.multiply(1.5)); speed = 0.35; }                // повільний і важкий
+                default -> { goal = tp.subtract(dir.multiply(1.6)); speed = 0.6; }                   // кінь розганяється
             }
             faceYaw = (float) Math.toDegrees(Math.atan2(-(tp.x - getX()), tp.z - getZ()));
             faceMove = false;
@@ -409,29 +421,58 @@ public class StandEntity extends LivingEntity {
             switch (an) {
                 case DOG -> {                 // жвава, бігає то вперед, то вбік
                     goal = base.add(fwd.multiply(1.4 + Math.sin(t * 0.03))).add(right.multiply(Math.sin(t * 0.05) * 2.4));
-                    lerp = 0.3;
+                    speed = 0.45;
                 }
-                case BEAR -> { goal = base.add(fwd.multiply(-1.7)).add(right.multiply(1.2)); lerp = 0.15; }
+                case BEAR -> { goal = base.add(fwd.multiply(-1.7)).add(right.multiply(1.2)); speed = 0.25; }
                 case EAGLE -> {               // кружляє високо над власником
                     goal = base.add(Math.cos(t * 0.035) * 3.0, 3.4 + Math.sin(t * 0.07) * 0.5, Math.sin(t * 0.035) * 3.0);
-                    lerp = 0.12;
+                    speed = 0.3;
                 }
-                default -> { goal = base.add(fwd.multiply(-0.8)).add(right.multiply(-1.5)); lerp = 0.3; }   // кінь збоку
+                default -> { goal = base.add(fwd.multiply(-0.8)).add(right.multiply(-1.5)); speed = 0.4; }   // кінь збоку
             }
         }
-        Vec3d np = getPos().lerp(goal, lerp);
+        speed *= 1.0 + d.speed * 0.003;
+
+        double dx = goal.x - getX(), dz = goal.z - getZ();
+        if (faceMove && dx * dx + dz * dz > 0.04) faceYaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        steer(goal, speed, flying);
+
+        // застряг, відстав чи впав надто низько: з'являється біля власника
         double far = d.leash() + 10;
-        if (np.squaredDistanceTo(owner.getPos()) > far * far) np = goal;
-        if (faceMove) {
-            double mx = np.x - getX(), mz = np.z - getZ();
-            if (mx * mx + mz * mz > 0.0025) faceYaw = (float) Math.toDegrees(Math.atan2(-mx, mz));
+        boolean tooFar = squaredDistanceTo(owner) > far * far;
+        boolean fellDown = getY() < owner.getY() - 8;
+        if (age % 10 == 0) {
+            double moved = getPos().distanceTo(lastCheckPos);
+            lastCheckPos = getPos();
+            boolean wantsMove = target == null && squaredDistanceTo(owner) > 25.0;
+            stuckTicks = wantsMove && moved < 0.5 ? stuckTicks + 10 : 0;
         }
-        setPosition(np.x, np.y, np.z);
-        float ny = MathHelper.lerpAngleDegrees(glide ? 0.9f : 0.4f, getYaw(), faceYaw);
+        if (tooFar || fellDown || stuckTicks >= 40) {
+            refreshPositionAndAngles(owner.getX(), owner.getY() + (flying ? 2.5 : 0.3), owner.getZ(), owner.getYaw(), 0f);
+            setVelocity(Vec3d.ZERO);
+            stuckTicks = 0;
+        }
+
+        float ny = MathHelper.lerpAngleDegrees(0.4f, getYaw(), faceYaw);
         setYaw(ny);
         setBodyYaw(ny);
         setHeadYaw(ny);
-        setPitch(pitchOut);
+    }
+
+    /** Керування швидкістю до цілі з урахуванням блоків: наземні тварини перестрибують блок, орел летить із колізіями. */
+    private void steer(Vec3d goal, double maxSpeed, boolean flying) {
+        Vec3d to = goal.subtract(getPos());
+        if (!flying) to = new Vec3d(to.x, 0, to.z);
+        double dist = to.length();
+        Vec3d v = dist < 0.08 ? Vec3d.ZERO : to.multiply(Math.min(maxSpeed, dist * 0.35) / dist);
+        if (flying) {
+            setVelocity(v);
+        } else {
+            double vy = getVelocity().y;
+            if (horizontalCollision && isOnGround() && dist > 0.6) vy = 0.46;   // само перестрибує блок
+            setVelocity(v.x, vy, v.z);
+        }
+        fallDistance = 0;
     }
 
     /** Їзда (кінь, ведмідь): гравець на спині, рухом керує сервер за клавішами гравця. */

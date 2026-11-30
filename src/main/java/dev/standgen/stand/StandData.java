@@ -61,7 +61,7 @@ public class StandData {
         // стихія з формою Стихія та тварина з формою Тварина завжди йдуть парою
         int elF = StandForm.ELEMENTAL.ordinal(), anF = StandForm.ANIMAL.ordinal();
         if (formId == elF) {
-            animal = Animal.NONE;
+            if (shift != StandForm.ANIMAL) animal = Animal.NONE;   // перетворення на тварину тримає тварину
             if (element == Element.NONE) element = Element.FIRE;
         } else if (formId == anF) {
             element = Element.NONE;
@@ -115,7 +115,7 @@ public class StandData {
             }
         }
 
-        if (animal != Animal.NONE) {
+        if (animal != Animal.NONE && element == Element.NONE) {
             color1 = MathHelper.hsvToRgb(frac(animal.hue + (r.nextFloat() - 0.5f) * 0.03f), animal.sat, animal.val);
         }
 
@@ -164,23 +164,32 @@ public class StandData {
         return formId >= 0 && formId < StandForm.values().length ? StandForm.values()[formId] : form;
     }
 
-    // Здібності за слотами: 0 основний тип, 1 додатковий тип, 2 форма, 3 ультимейт
+    /** Чи гравець уже заходив в Енд (від цього Мандрівник отримує Зупинку часу замість Сповільнення). */
+    public boolean reachedEnd() { return (milestones & Progression.END_BIT) != 0; }
+
+    // Здібності за слотами: 0 основний тип, 1 додатковий тип, 2 форма, 3 ультимейт.
+    // Стихія: 0 тип, 1 промінь, 2 Перетворення, 3 поле. Перетворення на Підтримку чи тварину дає здібності тієї форми.
+    // Тварина: 0 Верхи/Зліт (собака: звичайна), 1 і 2 здібності тварини, 3 ультимейт тварини.
     public Skill skill(int slot) {
-        if (baseForm() == StandForm.SUPPORT) {
+        StandForm base = baseForm();
+        if (base == StandForm.SUPPORT || (base == StandForm.ELEMENTAL && shift == StandForm.SUPPORT)) {
             return switch (slot) {
                 case 0 -> Skill.support(primary);
                 case 1 -> Skill.support(secondary);
-                case 2 -> Skill.PURIFY;
+                case 2 -> base == StandForm.ELEMENTAL ? Skill.SHIFT : Skill.PURIFY;
                 default -> Skill.SANCTUARY;
             };
         }
-        boolean el = baseForm() == StandForm.ELEMENTAL && element != Element.NONE;
-        boolean an = baseForm() == StandForm.ANIMAL && animal != Animal.NONE;
+        boolean shiftedBeast = base == StandForm.ELEMENTAL && shift == StandForm.ANIMAL && animal != Animal.NONE;
+        boolean el = base == StandForm.ELEMENTAL && element != Element.NONE && !shiftedBeast;
+        boolean an = (base == StandForm.ANIMAL && animal != Animal.NONE) || shiftedBeast;
+        Skill ult = Skill.ultimate(primary);
+        if (ult == Skill.TIMESTOP && !reachedEnd()) ult = Skill.TIME_SLOW;
         return switch (slot) {
-            case 0 -> Skill.of(primary);
+            case 0 -> an && Skill.rideSkill(animal) != null ? Skill.rideSkill(animal) : Skill.of(primary);
             case 1 -> el ? Skill.elemental(element) : an ? Skill.animalA(animal) : Skill.of(secondary);
-            case 2 -> el ? Skill.SHIFT : an ? Skill.animalB(animal) : Skill.form(form);
-            default -> el ? Skill.elementalUltimate(element) : an ? Skill.animalUltimate(animal) : Skill.ultimate(primary);
+            case 2 -> base == StandForm.ELEMENTAL ? Skill.SHIFT : an ? Skill.animalB(animal) : Skill.form(form);
+            default -> el ? Skill.elementalUltimate(element) : an ? Skill.animalUltimate(animal) : ult;
         };
     }
 

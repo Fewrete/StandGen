@@ -174,5 +174,9 @@
   "standgen.element.fire_alt": "Синий огонь",
   "standgen.element.water_alt": "Тропическая вода",
   "standgen.element.ice_alt": "Глубокий синий лёд",
-  "standgen.element.sand_alt": "Красный песок"
+  "standgen.element.sand_alt": "Красный песок",
+  "standgen.skill.time_slow": "Замедление времени",
+  "standgen.skill.mount": "Верхом",
+  "standgen.skill.takeoff": "Взлёт",
+  "standgen.menu.var_btn": "Окрас: %s (нажми, чтобы сменить)"
 }

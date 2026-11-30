@@ -288,11 +288,12 @@ public final class StandRuntime {
                 SoundCategory.PLAYERS, 0.8f, on ? 0.7f : 1.2f);
     }
 
-    /** Здібність форми Стихія: Стихія -> Зброя -> Броня -> Підтримка -> Стихія. Стенд перезбирається в новій формі. */
+    /** Здібність форми Стихія: Стихія -> Зброя -> Броня -> Підтримка -> Тварина -> Стихія. Стенд перезбирається в новій формі. */
     public static boolean shiftForm(ServerPlayerEntity p, StandData d) {
         StandForm next = d.shift == null ? StandForm.WEAPON
                 : d.shift == StandForm.WEAPON ? StandForm.ARMORED
-                : d.shift == StandForm.ARMORED ? StandForm.SUPPORT : null;
+                : d.shift == StandForm.ARMORED ? StandForm.SUPPORT
+                : d.shift == StandForm.SUPPORT ? StandForm.ANIMAL : null;
         if (next == StandForm.ARMORED) {
             for (EquipmentSlot s : StandArmor.SLOTS) {
                 if (!p.getEquippedStack(s).isEmpty() && !StandArmor.isStandArmor(p.getEquippedStack(s))) {
@@ -355,6 +356,8 @@ public final class StandRuntime {
             it.remove();
             // момент перетворення: збираємо стенд у новій формі й граємо появу
             dismiss(p);            // знімає сутність, броню й зброю старої форми (ручний режим зберігається)
+            // тварина обирається за душею (найближча до статистики), інакше за seed
+            d.animal = mo.next == StandForm.ANIMAL ? AnimalRoll.pick(p, d.seed) : Animal.NONE;
             d.shift = mo.next;
             d.recalc();
             toggle(p);             // збирає стенд у новій формі: сутність, броня або зброя в руках

@@ -274,6 +274,8 @@ public final class Abilities {
                 return true;
             }
             case SHIFT -> { return StandRuntime.shiftForm(p, d); }
+            case MOUNT, TAKEOFF -> { return AnimalRide.mount(p); }
+            case TIME_SLOW -> { return timeSlow(p, w, d); }
             case POUNCE, SCENT, HOWL, MAUL, ROAR, HIBERNATE, TALON_DIVE, UPDRAFT, GALE, TRAMPLE, KICK, GALLOP -> {
                 return beastSkill(s, p, w, d);
             }
@@ -407,6 +409,27 @@ public final class Abilities {
             }
         }
         sound(w, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_ARROW_SHOOT, 1f, 1.8f);
+        return true;
+    }
+
+    /** Сповільнення часу: слабший брат Зупинки часу, який Мандрівник має до входу в Енд. */
+    private static boolean timeSlow(ServerPlayerEntity p, ServerWorld w, StandData d) {
+        double r = Math.min(16, 10 + d.range * 0.06);
+        int dur = d.dur(160);
+        int n = 0;
+        for (LivingEntity e : w.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(r), x -> validTarget(x, p))) {
+            if (e.squaredDistanceTo(p) > r * r || e instanceof PlayerEntity) continue;
+            e.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, dur, 2));
+            e.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, dur, 0));
+            n++;
+        }
+        p.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, dur, 2));
+        p.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, dur, 1));
+        Vec3d at = p.getPos();
+        StandFxEntity.spawnPulse(w, at, d.color1, d.color2, (float) r, 16);
+        ring(w, ParticleTypes.END_ROD, at, r * 0.5, 30);
+        sound(w, at.x, at.y, at.z, SoundEvents.BLOCK_BEACON_ACTIVATE, 1f, 0.5f);
+        sound(w, at.x, at.y, at.z, SoundEvents.ENTITY_ENDERMAN_TELEPORT, 0.8f, 0.7f);
         return true;
     }
 

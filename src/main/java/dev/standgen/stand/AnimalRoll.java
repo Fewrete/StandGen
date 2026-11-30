@@ -53,6 +53,18 @@ public final class AnimalRoll {
         return r;
     }
 
+    /** Тварина, до якої душа найближча (без порога). Для перетворення Стихії на Тварину. Усі бали нульові: за seed. */
+    public static Animal pick(ServerPlayerEntity p, long seed) {
+        float[] s = scores(p);
+        int best = -1;
+        float bv = 0f;
+        for (int i = 0; i < s.length; i++) {
+            if (s[i] > bv) { bv = s[i]; best = i; }
+        }
+        if (best >= 0) return Animal.byId(best + 1);
+        return Animal.byId(1 + (int) ((seed >>> 13) % Animal.COUNT));
+    }
+
     public static Animal roll(ServerPlayerEntity p, long seed) {
         float[] s = scores(p);
         int best = -1;

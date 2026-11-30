@@ -174,5 +174,9 @@
   "standgen.element.fire_alt": "Синій вогонь",
   "standgen.element.water_alt": "Тропічна вода",
   "standgen.element.ice_alt": "Глибокий синій лід",
-  "standgen.element.sand_alt": "Червоний пісок"
+  "standgen.element.sand_alt": "Червоний пісок",
+  "standgen.skill.time_slow": "Сповільнення часу",
+  "standgen.skill.mount": "Верхи",
+  "standgen.skill.takeoff": "Зліт",
+  "standgen.menu.var_btn": "Покрас: %s (натисни, щоб змінити)"
 }

@@ -25,6 +25,9 @@ public final class Progression {
             new Identifier("end/elytra")
     ));
 
+    /** Біт віхи story/enter_the_end у масці (її індекс у списку MILESTONES). */
+    public static final int END_BIT = 1 << 5;
+
     private Progression() {}
 
     public static void addMilestone(Identifier id) {

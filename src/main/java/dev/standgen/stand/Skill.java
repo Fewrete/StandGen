@@ -47,7 +47,11 @@ public enum Skill {
     TALON_DIVE(220), UPDRAFT(500), GALE(1600),           // орел
     TRAMPLE(220), KICK(300), GALLOP(1500),               // кінь
     // лише для анімації (у слотах не буває): поява стенда в новій формі після перетворення
-    SHIFT_IN(0);
+    SHIFT_IN(0),
+    // Мандрівник: ультимейт до входу в Енд (потім його змінює Зупинка часу)
+    TIME_SLOW(1200),
+    // тварини, що несуть гравця: Верхи (кінь, ведмідь) і Зліт (орел)
+    MOUNT(40), TAKEOFF(60);
 
     /** Стадія, з якої відкривається слот. */
     public static final int[] UNLOCK = {0, 2, 3, 4};
@@ -76,6 +80,10 @@ public enum Skill {
     public static Skill elemental(Element e) { return ELEMENT_SKILL[e.id]; }
     public static Skill elementalUltimate(Element e) { return ELEMENT_ULTIMATE[e.id]; }
     public static Skill animalA(Animal a) { return ANIMAL_A[a.id]; }
+    /** Здібність "верхи/зліт" для тварин, що несуть гравця; null для собаки. */
+    public static Skill rideSkill(Animal a) {
+        return a == Animal.BEAR || a == Animal.HORSE ? MOUNT : a == Animal.EAGLE ? TAKEOFF : null;
+    }
     public static Skill animalB(Animal a) { return ANIMAL_B[a.id]; }
     public static Skill animalUltimate(Animal a) { return ANIMAL_ULT[a.id]; }
 

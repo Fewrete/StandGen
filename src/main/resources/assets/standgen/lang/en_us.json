@@ -174,5 +174,9 @@
   "standgen.element.fire_alt": "Blue Fire",
   "standgen.element.water_alt": "Tropical Water",
   "standgen.element.ice_alt": "Deep Blue Ice",
-  "standgen.element.sand_alt": "Red Sand"
+  "standgen.element.sand_alt": "Red Sand",
+  "standgen.skill.time_slow": "Time Slow",
+  "standgen.skill.mount": "Ride",
+  "standgen.skill.takeoff": "Take-off",
+  "standgen.menu.var_btn": "Colour: %s (click to change)"
 }

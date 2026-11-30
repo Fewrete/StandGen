@@ -135,15 +135,17 @@ public class StandGenMod implements ModInitializer {
             StandRuntime.dismiss(p);
             d.shift = null;
             d.animal = Animal.NONE;
-            // a: 0 = немає; 1 + 2*(стихія-1) = звичайний покрас, +1 = рідкісний
-            int pick = Math.floorMod(a, Element.COUNT * 2 + 1);
-            d.element = pick == 0 ? Element.NONE : Element.byId((pick - 1) / 2 + 1);
-            d.variant = pick == 0 ? -1 : (pick - 1) % 2;
+            // a: 0 = немає, 1..COUNT = стихія (покрас звичайний; змінюється окремою кнопкою, type 6)
+            d.element = Element.byId(Math.floorMod(a, Element.COUNT + 1));
+            d.variant = d.element == Element.NONE ? -1 : 0;
             if (d.element == Element.NONE) {
                 if (d.formId == StandForm.ELEMENTAL.ordinal() || d.formId == StandForm.ANIMAL.ordinal()) d.formId = StandForm.HUMANOID.ordinal();
             } else {
                 d.formId = StandForm.ELEMENTAL.ordinal();
             }
+        } else if (type == 6) {
+            // тестовий перемикач покрасу стихії: звичайний <-> рідкісний
+            if (d.element != Element.NONE) d.variant = d.variant == 1 ? 0 : 1;
         } else if (type == 5) {
             // тестовий вибір тварини: 0 = немає (форма Тварина знімається), 1..COUNT (форма Тварина вмикається)
             StandRuntime.dismiss(p);
@@ -162,13 +164,14 @@ public class StandGenMod implements ModInitializer {
             // Стихія з формою Стихія, тварина з формою Тварина: йдуть парами
             if (d.formId == StandForm.ELEMENTAL.ordinal()) {
                 d.animal = Animal.NONE;
-                if (d.element == Element.NONE) d.element = Element.FIRE;
+                if (d.element == Element.NONE) { d.element = Element.FIRE; d.variant = 0; }
             } else if (d.formId == StandForm.ANIMAL.ordinal()) {
                 d.element = Element.NONE;
                 if (d.animal == Animal.NONE) d.animal = Animal.DOG;
             } else {
                 d.element = Element.NONE;
                 d.animal = Animal.NONE;
+                d.variant = -1;
             }
         } else {
             return;
