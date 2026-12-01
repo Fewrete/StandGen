@@ -179,5 +179,13 @@
   "standgen.skill.mount": "Верхом",
   "standgen.skill.takeoff": "Взлёт",
   "standgen.menu.var_btn": "Окрас: %s (нажми, чтобы сменить)",
-  "standgen.menu.ult_weak": "(слабее до Энда)"
+  "standgen.menu.ult_weak": "(слабее до Энда)",
+  "item.standgen.stand_disc": "Диск Стенда",
+  "item.standgen.stand_disc.empty": "Пустой. Удерживай ПКМ, чтобы записать на него свой стенд.",
+  "item.standgen.stand_disc.filled": "Удерживай ПКМ, чтобы принять этот стенд (твой собственный перейдёт на диск).",
+  "msg.standgen.disc_stored": "Твой стенд записан на диск.",
+  "msg.standgen.disc_inserted": "Стенд с диска теперь твой.",
+  "msg.standgen.disc_swapped": "Ты принял стенд с диска, твой старый теперь на диске.",
+  "msg.standgen.disc_nostand": "У тебя нет стенда для записи.",
+  "msg.standgen.disc_given": "Диск с копией твоего стенда добавлен."
 }

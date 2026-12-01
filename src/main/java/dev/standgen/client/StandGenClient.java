@@ -67,6 +67,9 @@ public class StandGenClient implements ClientModInitializer {
                 StandGenMod.STAND_HELMET, StandGenMod.STAND_CHESTPLATE, StandGenMod.STAND_LEGGINGS, StandGenMod.STAND_BOOTS);
         ColorProviderRegistry.ITEM.register((stack, tintIndex) ->
                         stack.hasNbt() && stack.getNbt().contains("c1") ? stack.getNbt().getInt("c1") : 0xFFFFFF,
+                StandGenMod.STAND_DISC);
+        ColorProviderRegistry.ITEM.register((stack, tintIndex) ->
+                        stack.hasNbt() && stack.getNbt().contains("c1") ? stack.getNbt().getInt("c1") : 0xFFFFFF,
                 StandGenMod.STAND_PICKAXE, StandGenMod.STAND_SWORD, StandGenMod.STAND_HAMMER,
                 StandGenMod.STAND_SPEAR, StandGenMod.STAND_BOW);
 

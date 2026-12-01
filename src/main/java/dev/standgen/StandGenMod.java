@@ -185,6 +185,10 @@ public class StandGenMod implements ModInitializer {
     public static final Item STAND_ARROW = Registry.register(Registries.ITEM, id("stand_arrow"),
             new StandArrowItem(new FabricItemSettings().maxCount(16).rarity(Rarity.RARE)));
 
+    /** Диск Стенда: зберігає стенд. Поки що лише з креативу (без рецепта й луту). */
+    public static final Item STAND_DISC = Registry.register(Registries.ITEM, id("stand_disc"),
+            new dev.standgen.item.StandDiscItem(new FabricItemSettings().maxCount(1).rarity(Rarity.EPIC)));
+
     public static final Item STAND_HELMET = Registry.register(Registries.ITEM, id("stand_helmet"),
             new StandArmorItem(StandArmorMaterial.INSTANCE, ArmorItem.Type.HELMET, new FabricItemSettings().maxCount(1).fireproof()));
     public static final Item STAND_CHESTPLATE = Registry.register(Registries.ITEM, id("stand_chestplate"),
@@ -246,7 +250,7 @@ public class StandGenMod implements ModInitializer {
     public void onInitialize() {
         FabricDefaultAttributeRegistry.register(STAND, StandEntity.createStandAttributes());
 
-        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(e -> e.add(STAND_ARROW));
+        ItemGroupEvents.modifyEntriesEvent(ItemGroups.TOOLS).register(e -> { e.add(STAND_ARROW); e.add(STAND_DISC); });
 
         // ---- інші способи отримати стрілу: скрині, моби, риболовля ----
         LootTableEvents.MODIFY.register((resourceManager, lootManager, id, tableBuilder, source) -> {
@@ -400,6 +404,20 @@ public class StandGenMod implements ModInitializer {
                             ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
                             StandRuntime.dismiss(p);
                             StandGenerator.awaken(p);
+                            return 1;
+                        }))
+                        // /stand disc: диск із КОПІЄЮ твого стенда (для тестів, не забирає стенд)
+                        .then(CommandManager.literal("disc").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
+                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
+                            StandData d = StandManager.get(ctx.getSource().getServer()).get(p.getUuid());
+                            if (d == null) {
+                                ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.no_stand"), false);
+                                return 0;
+                            }
+                            net.minecraft.item.ItemStack disc = new net.minecraft.item.ItemStack(STAND_DISC);
+                            dev.standgen.item.StandDiscItem.store(disc, d);
+                            p.giveItemStack(disc);
+                            ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.disc_given"), false);
                             return 1;
                         }))
                         .then(CommandManager.literal("reset").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {

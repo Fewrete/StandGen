@@ -1,4 +1,4 @@
-# StandGen 0.2.8b (Fabric 1.20.1)
+# StandGen 0.2.8c (Fabric 1.20.1)
 
 Stands that are generated from **how you play**. Your actions decide your stand's type, look and abilities, and the stand
 evolves together with your progress through the game. Inspired by the "stand" idea from JoJo, with no copied characters or assets.
@@ -6,7 +6,10 @@ evolves together with your progress through the game. Inspired by the "stand" id
 - Requires: **Fabric Loader** + **Fabric API** (the only dependency), Minecraft 1.20.1, Java 17.
 - Languages: English, Ukrainian (uk_ua), Russian (ru_ru), German (de_de).
 
-## What's new in this update (0.2.8)
+## What's new in this update (0.2.8c)
+- **Stand Discs (creative only for now).** A disc stores a whole stand. Hold right-click on an **empty disc** to put your stand onto it, and hold right-click on a
+  **filled disc** to take the stand from it; your own stand then goes onto the disc (a swap). The disc takes the colour of the stand it holds.
+  Outside creative a taken stand cannot be stronger than your own progress. Operators can use `/stand disc` to get a disc with a copy of their stand.
 - **Ultimates are weaker until you enter the End.** Every ultimate (slot 4) works at about 65% of its damage, radius, duration and healing until then, and at full strength afterwards.
   The soul menu marks such an ultimate while it is weakened.
 - **Time Stop moved to the End.** The Traveller (Runner) ultimate is now **Time Slow** (enemies in a radius are slowed and weakened, you speed up).
