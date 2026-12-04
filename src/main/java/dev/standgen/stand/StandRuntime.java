@@ -52,6 +52,7 @@ public final class StandRuntime {
     private static final Map<UUID, Integer> NEXT_HIT = new HashMap<>();
     private static final Set<UUID> WEAPON_HELD = new HashSet<>();   // форма Зброя: інструмент у руках
     private static final Set<UUID> WEAPON_BACK = new HashSet<>();   // форма Зброя: зброя прибрана й висить за спиною
+    private static final Map<UUID, Integer> WEAPON_THROWN = new HashMap<>();   // форма Зброя: зброя летить (метання); значення = тік кидка
     private static final Set<UUID> SUPPORT_ON = new HashSet<>();   // форма Підтримка: стенд на спині ввімкнено
     private static final Set<UUID> STANCE = new HashSet<>();   // перемикана пасивка Броньована стійка
 
@@ -59,12 +60,12 @@ public final class StandRuntime {
 
     public static void clear() {
         ACTIVE.clear(); COOLDOWN.clear(); MANUAL.clear(); HOLD.clear(); REVIVE.clear();
-        ARMOR_ON.clear(); BARRAGE.clear(); NEXT_HIT.clear(); STANCE.clear(); WEAPON_HELD.clear(); WEAPON_BACK.clear(); SUPPORT_ON.clear(); MORPH.clear();
+        ARMOR_ON.clear(); BARRAGE.clear(); NEXT_HIT.clear(); STANCE.clear(); WEAPON_HELD.clear(); WEAPON_BACK.clear(); WEAPON_THROWN.clear(); SUPPORT_ON.clear(); MORPH.clear();
     }
 
     public static void forget(UUID id) {
         ACTIVE.remove(id); COOLDOWN.remove(id); MANUAL.remove(id); HOLD.remove(id); REVIVE.remove(id);
-        ARMOR_ON.remove(id); BARRAGE.remove(id); NEXT_HIT.remove(id); STANCE.remove(id); WEAPON_HELD.remove(id); WEAPON_BACK.remove(id); SUPPORT_ON.remove(id); MORPH.remove(id);
+        ARMOR_ON.remove(id); BARRAGE.remove(id); NEXT_HIT.remove(id); STANCE.remove(id); WEAPON_HELD.remove(id); WEAPON_BACK.remove(id); WEAPON_THROWN.remove(id); SUPPORT_ON.remove(id); MORPH.remove(id);
     }
 
     public static StandEntity getStand(ServerPlayerEntity p) {
@@ -389,6 +390,7 @@ public final class StandRuntime {
         stripWeapon(p);
         if (SUPPORT_ON.remove(p.getUuid())) broadcastSupport(p, null, false);
         if (WEAPON_BACK.remove(p.getUuid())) broadcastSupport(p, null, false);
+        WEAPON_THROWN.remove(p.getUuid());
     }
 
     /** Щотіка: чистка загублених предметів броні, пасивки й ближній бій броні. */
@@ -410,6 +412,8 @@ public final class StandRuntime {
                     if (dw != null) { WEAPON_BACK.add(id); broadcastSupport(p, dw, true); }
                 }
             }
+            Integer thrownAt = WEAPON_THROWN.get(id);
+            if (thrownAt != null && now - thrownAt > 220) endThrow(p);   // страховка: снаряд зник, зброя не повернулась
             boolean armor = ARMOR_ON.contains(id);
             boolean weapon = WEAPON_HELD.contains(id);
             if (!armor) STANCE.remove(id);
@@ -483,6 +487,7 @@ public final class StandRuntime {
         if (d.form == StandForm.WEAPON) {
             // форма Зброя завжди ручна: клавіша виклику дістає зброю в руку або прибирає її за спину
             UUID id = p.getUuid();
+            if (WEAPON_THROWN.containsKey(id)) { msg(p, "msg.standgen.weapon_away", Formatting.YELLOW); return; }   // зброя ще летить
             if (WEAPON_HELD.contains(id)) {
                 WEAPON_HELD.remove(id);
                 stripWeapon(p);
@@ -537,6 +542,30 @@ public final class StandRuntime {
     }
 
     /** Кладе зброю в обрану комірку (якщо порожня) або в першу вільну комірку хотбара й вибирає її. */
+    /** Метання: зброя вилітає з руки, як тризуб, і в інвентарі її немає, поки вона не повернеться. */
+    public static void beginThrow(ServerPlayerEntity p) {
+        UUID id = p.getUuid();
+        if (WEAPON_HELD.remove(id)) {
+            stripWeapon(p);
+            WEAPON_THROWN.put(id, p.getServer().getTicks());
+        }
+    }
+
+    /** Зброя, що летіла, повернулась (або зникла): віддаємо її в руку; якщо немає вільного місця, вона висить за спиною. */
+    public static void endThrow(ServerPlayerEntity p) {
+        UUID id = p.getUuid();
+        if (WEAPON_THROWN.remove(id) == null) return;
+        StandData d = StandManager.get(p.getServer()).get(id);
+        if (!p.isAlive() || d == null || d.form != StandForm.WEAPON) return;
+        if (giveWeapon(p, d)) {
+            WEAPON_HELD.add(id);
+        } else {
+            WEAPON_BACK.add(id);
+            broadcastSupport(p, d, true);
+        }
+        p.getWorld().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_ITEM_PICKUP, SoundCategory.PLAYERS, 0.6f, 1.4f);
+    }
+
     private static boolean giveWeapon(ServerPlayerEntity p, StandData d) {
         var inv = p.getInventory();
         int slot = inv.selectedSlot;

@@ -153,6 +153,7 @@ public class StandFxEntity extends Entity {
             if (po instanceof ServerPlayerEntity owner) {
                 StandEntity s = StandRuntime.getStand(owner);
                 if (s != null) s.stopAnim(Skill.THROW);
+                StandRuntime.endThrow(owner);   // форма Зброя: зброя повертається в руку
             }
         }
         discard();

@@ -764,6 +764,7 @@ public final class Abilities {
         if (dir.lengthSquared() < 1.0E-4) dir = look;
         float size = 0.9f + d.stage * 0.04f;
         StandFxEntity.spawnThrown(w, p, d, from, dir, max, dmg, size);
+        if (d.form == StandForm.WEAPON) StandRuntime.beginThrow(p);   // зброя зникає з руки, як тризуб, і повертається разом зі снарядом
         if (stand != null) stand.playAnim(Skill.THROW, 200);   // зброя покинула стенд, поки летить
         sound(w, p.getX(), p.getY(), p.getZ(), SoundEvents.ITEM_TRIDENT_THROW, 1f, 0.8f);
         return true;

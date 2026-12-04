@@ -1,4 +1,4 @@
-# StandGen 0.2.9 (Fabric 1.20.1)
+# StandGen 0.2.9b (Fabric 1.20.1)
 
 Stands that are generated from **how you play**. Your actions decide your stand's type, look and abilities, and the stand
 evolves together with your progress through the game. Inspired by the "stand" idea from JoJo, with no copied characters or assets.
@@ -6,9 +6,11 @@ evolves together with your progress through the game. Inspired by the "stand" id
 - Requires: **Fabric Loader** + **Fabric API** (the only dependency), Minecraft 1.20.1, Java 17.
 - Languages: English, Ukrainian (uk_ua), Russian (ru_ru), German (de_de).
 
-## What's new in this update (0.2.9)
+## What's new in this update (0.2.9b)
 - **Weapon form reworked: a real weapon.** The stand no longer flies around and attacks by itself. Press the summon key to **draw the weapon into your hand**; press it again
   to **put it away**, and it hangs on your back. The weapon is always manual (the `G` key does nothing for it). Skills, including the weapon throw, need the weapon in your hand.
+- **Weapon throw works like a trident.** When you throw the weapon it leaves your hand and your inventory, and it comes back to your hand together with the flying weapon.
+  Until then you cannot draw another one. If your hands are full when it returns, it hangs on your back.
 - **Swarm in manual control** now circles around you instead of staying beside you.
 - **More varied stats.** Every stand now has its own talent spread: one stat is higher and another lower, so stands feel more different, and about 1 in 20 is a rare prodigy
   with an extra strong stat. Stats of existing stands are recalculated, so they may change a little.
