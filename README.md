@@ -1,4 +1,4 @@
-# StandGen 0.2.8c (Fabric 1.20.1)
+# StandGen 0.2.9 (Fabric 1.20.1)
 
 Stands that are generated from **how you play**. Your actions decide your stand's type, look and abilities, and the stand
 evolves together with your progress through the game. Inspired by the "stand" idea from JoJo, with no copied characters or assets.
@@ -6,26 +6,12 @@ evolves together with your progress through the game. Inspired by the "stand" id
 - Requires: **Fabric Loader** + **Fabric API** (the only dependency), Minecraft 1.20.1, Java 17.
 - Languages: English, Ukrainian (uk_ua), Russian (ru_ru), German (de_de).
 
-## What's new in this update (0.2.8c)
-- **Stand Discs (creative only for now).** A disc stores a whole stand. Hold right-click on an **empty disc** to put your stand onto it, and hold right-click on a
-  **filled disc** to take the stand from it; your own stand then goes onto the disc (a swap). The disc takes the colour of the stand it holds.
-  Outside creative a taken stand cannot be stronger than your own progress. Operators can use `/stand disc` to get a disc with a copy of their stand.
-- **Ultimates are weaker until you enter the End.** Every ultimate (slot 4) works at about 65% of its damage, radius, duration and healing until then, and at full strength afterwards.
-  The soul menu marks such an ultimate while it is weakened.
-- **Time Stop moved to the End.** The Traveller (Runner) ultimate is now **Time Slow** (enemies in a radius are slowed and weakened, you speed up).
-  It turns into the full **Time Stop** once you have entered the End.
-- **Beast stands can be ridden by a skill.** Slot 1 of the Horse, Bear and Eagle is now **Ride** (Eagle: **Take-off**); the `H` key still works too.
-  Their former second skill moved to slot 3, the Dog keeps its normal slot 1 skill. Beasts now walk on the ground, step up one block and no longer pass through walls;
-  if one gets stuck or left behind it reappears next to you.
-- **Transformation of the Elemental stand** now also includes **Beast** (the animal that fits your soul best), and Support and Beast bring their own skills.
-  Cycle: Elemental, Weapon, Armor, Support, Beast, Elemental.
-- **Soul menu (creative / operator):** the element and colour buttons show only on the Elemental form, the animal button only on the Beast form.
-  The rare colour is now switched by its own button, and it resets when the form changes.
-
-### Earlier in this version line
-- Element colours: Fire (orange), Water (blue), Ice (light cyan), Sand (yellow), each with a rare alternative (Blue Fire, Tropical Water, Deep Blue Ice, Red Sand).
-- Transformation animation: the form twists and shrinks into a spiral of element particles, then the new form unfolds.
-- **Beast form:** Dog, Bear, Eagle and Horse with their own models, behaviour, skills and passives. The Eagle grips you from above so you glide like with elytra.
+## What's new in this update (0.2.9)
+- **Weapon form reworked: a real weapon.** The stand no longer flies around and attacks by itself. Press the summon key to **draw the weapon into your hand**; press it again
+  to **put it away**, and it hangs on your back. The weapon is always manual (the `G` key does nothing for it). Skills, including the weapon throw, need the weapon in your hand.
+- **Swarm in manual control** now circles around you instead of staying beside you.
+- **More varied stats.** Every stand now has its own talent spread: one stat is higher and another lower, so stands feel more different, and about 1 in 20 is a rare prodigy
+  with an extra strong stat. Stats of existing stands are recalculated, so they may change a little.
 
 ## Getting a stand
 - **Craft:** Arrow + Diamond + Gold Ingot (shapeless).

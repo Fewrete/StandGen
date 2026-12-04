@@ -50,7 +50,8 @@ public final class StandRuntime {
     private static final Set<UUID> ARMOR_ON = new HashSet<>();
     private static final Map<UUID, Integer> BARRAGE = new HashMap<>();  // до якого тіка триває серія ударів броні
     private static final Map<UUID, Integer> NEXT_HIT = new HashMap<>();
-    private static final Set<UUID> WEAPON_HELD = new HashSet<>();   // форма Зброя в ручному режимі: інструмент у руках
+    private static final Set<UUID> WEAPON_HELD = new HashSet<>();   // форма Зброя: інструмент у руках
+    private static final Set<UUID> WEAPON_BACK = new HashSet<>();   // форма Зброя: зброя прибрана й висить за спиною
     private static final Set<UUID> SUPPORT_ON = new HashSet<>();   // форма Підтримка: стенд на спині ввімкнено
     private static final Set<UUID> STANCE = new HashSet<>();   // перемикана пасивка Броньована стійка
 
@@ -58,12 +59,12 @@ public final class StandRuntime {
 
     public static void clear() {
         ACTIVE.clear(); COOLDOWN.clear(); MANUAL.clear(); HOLD.clear(); REVIVE.clear();
-        ARMOR_ON.clear(); BARRAGE.clear(); NEXT_HIT.clear(); STANCE.clear(); WEAPON_HELD.clear(); SUPPORT_ON.clear(); MORPH.clear();
+        ARMOR_ON.clear(); BARRAGE.clear(); NEXT_HIT.clear(); STANCE.clear(); WEAPON_HELD.clear(); WEAPON_BACK.clear(); SUPPORT_ON.clear(); MORPH.clear();
     }
 
     public static void forget(UUID id) {
         ACTIVE.remove(id); COOLDOWN.remove(id); MANUAL.remove(id); HOLD.remove(id); REVIVE.remove(id);
-        ARMOR_ON.remove(id); BARRAGE.remove(id); NEXT_HIT.remove(id); STANCE.remove(id); WEAPON_HELD.remove(id); SUPPORT_ON.remove(id); MORPH.remove(id);
+        ARMOR_ON.remove(id); BARRAGE.remove(id); NEXT_HIT.remove(id); STANCE.remove(id); WEAPON_HELD.remove(id); WEAPON_BACK.remove(id); SUPPORT_ON.remove(id); MORPH.remove(id);
     }
 
     public static StandEntity getStand(ServerPlayerEntity p) {
@@ -98,6 +99,11 @@ public final class StandRuntime {
 
     public static void toggleManual(ServerPlayerEntity p) {
         UUID id = p.getUuid();
+        StandData dm = StandManager.get(p.getServer()).get(id);
+        if (dm != null && dm.form == StandForm.WEAPON) {      // у формі Зброя авто-режиму немає
+            msg(p, "msg.standgen.weapon_manual", Formatting.AQUA);
+            return;
+        }
         boolean nowManual = !MANUAL.contains(id);
         if (nowManual) MANUAL.add(id);
         else { MANUAL.remove(id); HOLD.remove(id); }
@@ -184,6 +190,7 @@ public final class StandRuntime {
         b.writeBoolean(on);
         if (on) {
             b.writeInt(d.color1); b.writeInt(d.color2); b.writeInt(d.stage); b.writeInt(d.style); b.writeInt(d.primary.ordinal());
+            b.writeInt(d.form == StandForm.WEAPON ? 1 : 0);   // 0 = Підтримка на спині, 1 = зброя на спині
         }
         return b;
     }
@@ -198,13 +205,13 @@ public final class StandRuntime {
 
     /** Новому глядачеві, що почав бачити власника, передаємо стан стенда на спині. */
     public static void sendSupportTo(ServerPlayerEntity owner, ServerPlayerEntity viewer) {
-        if (!SUPPORT_ON.contains(owner.getUuid())) return;
+        if (!SUPPORT_ON.contains(owner.getUuid()) && !WEAPON_BACK.contains(owner.getUuid())) return;
         StandData d = StandManager.get(owner.getServer()).get(owner.getUuid());
         if (d != null) ServerPlayNetworking.send(viewer, StandGenMod.SUPPORT_BACK, supportBuf(owner, d, true));
     }
 
     private static void refreshSupport(ServerPlayerEntity p, StandData d) {
-        if (SUPPORT_ON.contains(p.getUuid())) broadcastSupport(p, d, true);
+        if (SUPPORT_ON.contains(p.getUuid()) || WEAPON_BACK.contains(p.getUuid())) broadcastSupport(p, d, true);
     }
 
     private static void toggleSupport(ServerPlayerEntity p, StandData d) {
@@ -381,6 +388,7 @@ public final class StandRuntime {
         WEAPON_HELD.remove(p.getUuid());
         stripWeapon(p);
         if (SUPPORT_ON.remove(p.getUuid())) broadcastSupport(p, null, false);
+        if (WEAPON_BACK.remove(p.getUuid())) broadcastSupport(p, null, false);
     }
 
     /** Щотіка: чистка загублених предметів броні, пасивки й ближній бій броні. */
@@ -396,7 +404,11 @@ public final class StandRuntime {
                 else if (ARMOR_ON.contains(id) && !has) ARMOR_ON.remove(id);   // зникла (смерть, команди)
                 boolean hasW = hasStandWeapon(p);
                 if (!WEAPON_HELD.contains(id) && hasW) stripWeapon(p);
-                else if (WEAPON_HELD.contains(id) && !hasW) WEAPON_HELD.remove(id);
+                else if (WEAPON_HELD.contains(id) && !hasW) {   // зброю загубили: вона знову за спиною
+                    WEAPON_HELD.remove(id);
+                    StandData dw = mgr.get(id);
+                    if (dw != null) { WEAPON_BACK.add(id); broadcastSupport(p, dw, true); }
+                }
             }
             boolean armor = ARMOR_ON.contains(id);
             boolean weapon = WEAPON_HELD.contains(id);
@@ -468,11 +480,14 @@ public final class StandRuntime {
         }
         if (d.form == StandForm.ARMORED) { toggleArmor(p, d); return; }
         if (d.form == StandForm.SUPPORT) { toggleSupport(p, d); return; }
-        if (d.form == StandForm.WEAPON && MANUAL.contains(p.getUuid())) {
+        if (d.form == StandForm.WEAPON) {
+            // форма Зброя завжди ручна: клавіша виклику дістає зброю в руку або прибирає її за спину
             UUID id = p.getUuid();
             if (WEAPON_HELD.contains(id)) {
                 WEAPON_HELD.remove(id);
                 stripWeapon(p);
+                WEAPON_BACK.add(id);
+                broadcastSupport(p, d, true);
                 msg(p, "msg.standgen.dismissed", Formatting.GRAY);
                 return;
             }
@@ -480,6 +495,7 @@ public final class StandRuntime {
             StandEntity cur = getStand(p);
             if (cur != null) { cur.discard(); ACTIVE.remove(id); }
             WEAPON_HELD.add(id);
+            if (WEAPON_BACK.remove(id)) broadcastSupport(p, null, false);
             msg(p, Text.literal(d.name), Formatting.GOLD);
             return;
         }

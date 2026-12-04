@@ -362,7 +362,7 @@ public class StandRenderer extends EntityRenderer<StandEntity> {
         m.translate(0.0f, -0.3f, 0.0f); // центр орбіти трохи нижче рівня шиї
 
         // анімація здібності: Вибух розкидає уламки, Зупинка часу збирає їх у тугу орбіту
-        float spread = 1f, spin = 1f, flash = 0f;
+        float spread = e.getMode() == 2 ? 1.6f : 1f, spin = e.getMode() == 2 ? 1.5f : 1f, flash = 0f;   // ручне керування: широка швидка орбіта навколо гравця
         Skill anim = e.getAnim();
         if (anim != null) {
             float ap = MathHelper.clamp(e.getAnimElapsed(td) / e.getAnimDur(), 0f, 1f);

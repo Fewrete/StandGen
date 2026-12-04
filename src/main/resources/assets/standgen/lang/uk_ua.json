@@ -187,5 +187,6 @@
   "msg.standgen.disc_inserted": "Стенд із диска тепер твій.",
   "msg.standgen.disc_swapped": "Ти прийняв стенд із диска, твій старий тепер на диску.",
   "msg.standgen.disc_nostand": "У тебе немає стенда, щоб записати.",
-  "msg.standgen.disc_given": "Диск із копією твого стенда додано."
+  "msg.standgen.disc_given": "Диск із копією твого стенда додано.",
+  "msg.standgen.weapon_manual": "Форма Зброя завжди ручна: дістань зброю клавішею виклику."
 }

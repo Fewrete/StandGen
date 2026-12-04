@@ -50,8 +50,8 @@ public class StandGenClient implements ClientModInitializer {
             boolean on = buf.readBoolean();
             SupportBackState.Data data = null;
             if (on) {
-                int c1 = buf.readInt(), c2 = buf.readInt(), st = buf.readInt(), sy = buf.readInt(), k = buf.readInt();
-                data = new SupportBackState.Data(c1, c2, st, sy, k);
+                int c1 = buf.readInt(), c2 = buf.readInt(), st = buf.readInt(), sy = buf.readInt(), k = buf.readInt(), md = buf.readInt();
+                data = new SupportBackState.Data(c1, c2, st, sy, k, md);
             }
             SupportBackState.Data fin = data;
             client.execute(() -> SupportBackState.set(id, fin));

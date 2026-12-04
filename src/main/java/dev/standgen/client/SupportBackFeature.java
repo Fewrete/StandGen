@@ -14,6 +14,7 @@ import net.minecraft.client.render.entity.model.PlayerEntityModel;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.RotationAxis;
 
 /**
  * Стенд Підтримка, що носиться НА СПИНІ гравця: ранець-ядро, крила й німб за головою.
@@ -24,12 +25,16 @@ public class SupportBackFeature extends FeatureRenderer<AbstractClientPlayerEnti
     private static final int FULLBRIGHT = 0xF000F0;
     private static final String[] HALO = {"halo_t", "halo_b", "halo_l", "halo_r"};
 
+    private static final String[] WEAPON_GROUPS = {"pick", "sword", "hammer", "spear", "bow", "shield"};   // порядок Archetype
+
     private final ModelPart root;
+    private final ModelPart weapon;
 
     public SupportBackFeature(FeatureRendererContext<AbstractClientPlayerEntity, PlayerEntityModel<AbstractClientPlayerEntity>> ctx,
                               EntityModelLoader loader) {
         super(ctx);
         this.root = loader.getModelPart(StandModels.BACK);
+        this.weapon = loader.getModelPart(StandModels.WEAPON);
     }
 
     private static float[] rgb(int c) {
@@ -45,6 +50,21 @@ public class SupportBackFeature extends FeatureRenderer<AbstractClientPlayerEnti
 
         float age = player.age + tickDelta;
         float[] c1 = rgb(d.c1()), c2 = rgb(d.c2());
+        if (d.mode() == 1) {          // форма Зброя: зброя прибрана й висить за спиною по діагоналі
+            ModelPart g = weapon.getChild(WEAPON_GROUPS[MathHelper.clamp(d.kind(), 0, WEAPON_GROUPS.length - 1)]);
+            g.pivotX = 0f; g.pivotY = 0f; g.pivotZ = 0f;
+            g.pitch = 0f; g.yaw = 0f; g.roll = 0f;
+            g.visible = true;
+            VertexConsumer wv = vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE));
+            m.push();
+            getContextModel().body.rotate(m);
+            m.translate(0.0f, 0.36f, 0.17f);                              // на спині, на рівні лопаток
+            m.multiply(RotationAxis.POSITIVE_Z.rotation(0.75f));          // по діагоналі
+            m.scale(0.55f, 0.55f, 0.55f);
+            g.render(m, wv, light, OverlayTexture.DEFAULT_UV, c1[0], c1[1], c1[2], 1f);
+            m.pop();
+            return;
+        }
         int l = d.stage() >= 3 ? FULLBRIGHT : light;
         VertexConsumer vc = vcp.getBuffer(RenderLayer.getEntityCutoutNoCull(TEXTURE));
 

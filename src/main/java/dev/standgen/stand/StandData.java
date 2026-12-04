@@ -74,6 +74,23 @@ public class StandData {
         }
         form = shift != null ? shift : StandForm.values()[formId];
         style = fr.nextInt(4);
+
+        // "обдарованість": у кожного стенда свій розкид характеристик (стабільний за seed). Сума відхилень нуль:
+        // що вище в одній, то нижче в іншій, тож у середньому баланс не змінюється. Рідкий "вундеркінд" має ще й одну сильну сторону.
+        Random tr = new Random(seed ^ 0x7A1E47L);
+        float[] o = new float[6];
+        float mean = 0f;
+        for (int i = 0; i < o.length; i++) { o[i] = (tr.nextFloat() - 0.5f) * 2f * 0.30f; mean += o[i]; }
+        mean /= o.length;
+        for (int i = 0; i < o.length; i++) o[i] -= mean;
+        if (tr.nextFloat() < 0.05f) o[tr.nextInt(o.length)] += 0.30f;
+        power = mul(power, 1f + o[0]);
+        speed = mul(speed, 1f + o[1]);
+        range = mul(range, 1f + o[2]);
+        durability = mul(durability, 1f + o[3]);
+        precision = mul(precision, 1f + o[4]);
+        mastery = mul(mastery, 1f + o[5]);
+
         switch (form) {
             case ARMORED -> { durability = mul(durability, 1.25f); speed = mul(speed, 0.85f); }
             case WEAPON -> { power = mul(power, 1.2f); range = mul(range, 0.9f); }

@@ -187,5 +187,6 @@
   "msg.standgen.disc_inserted": "The stand from the disc is now yours.",
   "msg.standgen.disc_swapped": "You took the stand from the disc, your old stand is now on it.",
   "msg.standgen.disc_nostand": "You have no stand to store.",
-  "msg.standgen.disc_given": "A disc with a copy of your stand was added."
+  "msg.standgen.disc_given": "A disc with a copy of your stand was added.",
+  "msg.standgen.weapon_manual": "The Weapon form is always manual: draw the weapon with the summon key."
 }

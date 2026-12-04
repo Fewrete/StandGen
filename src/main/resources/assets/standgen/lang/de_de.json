@@ -187,5 +187,6 @@
   "msg.standgen.disc_inserted": "Der Stand von der Disc gehört jetzt dir.",
   "msg.standgen.disc_swapped": "Du hast den Stand von der Disc genommen, dein alter ist jetzt darauf.",
   "msg.standgen.disc_nostand": "Du hast keinen Stand zum Speichern.",
-  "msg.standgen.disc_given": "Eine Disc mit einer Kopie deines Stands wurde hinzugefügt."
+  "msg.standgen.disc_given": "Eine Disc mit einer Kopie deines Stands wurde hinzugefügt.",
+  "msg.standgen.weapon_manual": "Die Waffenform ist immer manuell: ziehe die Waffe mit der Beschwörungstaste."
 }

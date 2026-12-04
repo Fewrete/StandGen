@@ -178,6 +178,8 @@ public class StandEntity extends LivingEntity {
     public int getElementId() { return dataTracker.get(ELEMENT); }
     public int getAnimalId() { return dataTracker.get(ANIMAL); }
     public boolean isCarrying() { return dataTracker.get(MODE) == 1; }
+    /** 2 = рій у ручному керуванні кружляє навколо гравця. */
+    public int getMode() { return dataTracker.get(MODE); }
 
     /** Висота сидіння для їзди (кінь, ведмідь). */
     @Override
@@ -271,6 +273,7 @@ public class StandEntity extends LivingEntity {
         } else {
             noClip = true;
             setNoGravity(true);
+            dataTracker.set(MODE, swarm && manual && target == null && !holding ? 2 : 0);
             Vec3d goal;
             double lerp = 0.35;
             float faceYaw = owner.getHeadYaw();
@@ -286,6 +289,10 @@ public class StandEntity extends LivingEntity {
                 Vec3d aim = owner.getEyePos().add(owner.getRotationVec(1f).multiply(Math.min(reach, 2.4)));
                 goal = new Vec3d(aim.x, aim.y - 1.0, aim.z);
                 lerp = 0.6;
+            } else if (swarm && manual) {
+                // ручне керування: рій кружляє навколо гравця (ядро в центрі, уламки по колу)
+                goal = owner.getPos().add(0, 0.6, 0);
+                lerp = 0.5;
             } else {
                 float yawRad = owner.getBodyYaw() * 0.017453292f;
                 Vec3d fwd = new Vec3d(-MathHelper.sin(yawRad), 0, MathHelper.cos(yawRad));
