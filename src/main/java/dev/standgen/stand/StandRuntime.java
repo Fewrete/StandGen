@@ -445,8 +445,9 @@ public final class StandRuntime {
     private static void armorStrike(ServerPlayerEntity p, StandData d, int now) {
         UUID id = p.getUuid();
         boolean barrage = BARRAGE.getOrDefault(id, 0) > now;
-        boolean manual = MANUAL.contains(id);
-        boolean holding = manual && isHolding(id, now);
+        boolean weaponForm = d.form == StandForm.WEAPON;       // Зброя завжди ручна: сама не б'є (лише серія ударів Шквалу / Режиму люті)
+        boolean manual = MANUAL.contains(id) || weaponForm;
+        boolean holding = manual && !weaponForm && isHolding(id, now);
         if (manual && !holding && !barrage) return;
         if (now < NEXT_HIT.getOrDefault(id, 0)) return;
 
@@ -584,6 +585,11 @@ public final class StandRuntime {
 
     /** Ультимейти до входу в Енд діють на цю частку сили (шкода, радіус, тривалість, лікування). */
     public static final float ULT_WEAK = 0.65f;
+
+    /** Скинути всі перезарядки гравця (команда /stand cooldown). */
+    public static void resetCooldowns(ServerPlayerEntity p) {
+        COOLDOWN.remove(p.getUuid());
+    }
 
     public static void useAbility(ServerPlayerEntity p, int slot) {
         StandData d = StandManager.get(p.getServer()).get(p.getUuid());

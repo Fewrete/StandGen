@@ -189,5 +189,7 @@
   "msg.standgen.disc_nostand": "Du hast keinen Stand zum Speichern.",
   "msg.standgen.disc_given": "Eine Disc mit einer Kopie deines Stands wurde hinzugefügt.",
   "msg.standgen.weapon_manual": "Die Waffenform ist immer manuell: ziehe die Waffe mit der Beschwörungstaste.",
-  "msg.standgen.weapon_away": "Die Waffe ist noch unterwegs."
+  "msg.standgen.weapon_away": "Die Waffe ist noch unterwegs.",
+  "msg.standgen.cooldown_reset": "Alle Abklingzeiten wurden zurückgesetzt.",
+  "msg.standgen.disc_blank": "Eine leere Stand-Disc wurde hinzugefügt."
 }

@@ -189,5 +189,7 @@
   "msg.standgen.disc_nostand": "У тебя нет стенда для записи.",
   "msg.standgen.disc_given": "Диск с копией твоего стенда добавлен.",
   "msg.standgen.weapon_manual": "Форма Оружие всегда ручная: доставай оружие клавишей призыва.",
-  "msg.standgen.weapon_away": "Оружие ещё летит."
+  "msg.standgen.weapon_away": "Оружие ещё летит.",
+  "msg.standgen.cooldown_reset": "Все перезарядки сброшены.",
+  "msg.standgen.disc_blank": "Пустой Диск Стенда добавлен."
 }

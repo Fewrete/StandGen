@@ -6,6 +6,7 @@ import dev.standgen.stand.Skill;
 import dev.standgen.stand.StandData;
 import dev.standgen.stand.StandManager;
 import dev.standgen.stand.StandRuntime;
+import dev.standgen.stand.TimeStop;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.LivingEntity;
@@ -46,6 +47,7 @@ public class StandFxEntity extends Entity {
     private static final TrackedData<Integer> COLOR2 = DataTracker.registerData(StandFxEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> LIFE = DataTracker.registerData(StandFxEntity.class, TrackedDataHandlerRegistry.INTEGER);
     private static final TrackedData<Integer> WEAPON = DataTracker.registerData(StandFxEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    private static final TrackedData<Boolean> FROZEN = DataTracker.registerData(StandFxEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
     private static final TrackedData<Float> SIZE = DataTracker.registerData(StandFxEntity.class, TrackedDataHandlerRegistry.FLOAT);
 
     /** Лічильник тіків (однаково йде на сервері й на клієнті). */
@@ -73,6 +75,7 @@ public class StandFxEntity extends Entity {
         dataTracker.startTracking(LIFE, 40);
         dataTracker.startTracking(WEAPON, 0);
         dataTracker.startTracking(SIZE, 1f);
+        dataTracker.startTracking(FROZEN, false);
     }
 
     // ---- для рендера ----
@@ -130,7 +133,13 @@ public class StandFxEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        ticks++;
+        if (!getWorld().isClient && getFx() == THROWN) {
+            // зброя, що летить, зависає в чужій зупинці часу (кооператив); синхронізуємо, щоб клієнт теж не крутив її
+            boolean frozen = TimeStop.isFrozenFor(this, ownerId);
+            if (dataTracker.get(FROZEN) != frozen) dataTracker.set(FROZEN, frozen);
+            if (frozen) return;
+        }
+        if (!dataTracker.get(FROZEN)) ticks++;
         if (getWorld().isClient) return;
         ServerWorld w = (ServerWorld) getWorld();
         if (ticks > getLife()) { finish(w); return; }

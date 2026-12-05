@@ -406,8 +406,20 @@ public class StandGenMod implements ModInitializer {
                             StandGenerator.awaken(p);
                             return 1;
                         }))
-                        // /stand disc: диск із КОПІЄЮ твого стенда (для тестів, не забирає стенд)
+                        // /stand cooldown: скинути всі перезарядки здібностей (для тестів)
+                        .then(CommandManager.literal("cooldown").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
+                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
+                            StandRuntime.resetCooldowns(p);
+                            ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.cooldown_reset"), false);
+                            return 1;
+                        }))
+                        // /stand disc: ПОРОЖНІЙ диск (стенд на нього записують, утримуючи ПКМ). /stand disc copy: диск із КОПІЄЮ твого стенда (для тестів)
                         .then(CommandManager.literal("disc").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
+                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
+                            p.giveItemStack(new net.minecraft.item.ItemStack(STAND_DISC));
+                            ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.disc_blank"), false);
+                            return 1;
+                        }).then(CommandManager.literal("copy").executes(ctx -> {
                             ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
                             StandData d = StandManager.get(ctx.getSource().getServer()).get(p.getUuid());
                             if (d == null) {
@@ -419,7 +431,7 @@ public class StandGenMod implements ModInitializer {
                             p.giveItemStack(disc);
                             ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.disc_given"), false);
                             return 1;
-                        }))
+                        })))
                         .then(CommandManager.literal("reset").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
                             ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
                             StandRuntime.dismiss(p);

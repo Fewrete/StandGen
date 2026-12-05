@@ -189,5 +189,7 @@
   "msg.standgen.disc_nostand": "You have no stand to store.",
   "msg.standgen.disc_given": "A disc with a copy of your stand was added.",
   "msg.standgen.weapon_manual": "The Weapon form is always manual: draw the weapon with the summon key.",
-  "msg.standgen.weapon_away": "The weapon is still in flight."
+  "msg.standgen.weapon_away": "The weapon is still in flight.",
+  "msg.standgen.cooldown_reset": "All cooldowns were reset.",
+  "msg.standgen.disc_blank": "An empty Stand Disc was added."
 }

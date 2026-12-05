@@ -54,6 +54,20 @@ public final class TimeStop {
 
     public static boolean isActive(UUID owner) { return ZONES.containsKey(owner); }
 
+    /**
+     * Чи завис цей об'єкт у чужій зупинці часу (для зброї, що летить, яку рухає сам мод). Стенд, що зупинив час, не зупиняється,
+     * а зброя інших гравців зупиняється (для кооперативу).
+     */
+    public static boolean isFrozenFor(Entity e, UUID entityOwner) {
+        if (ZONES.isEmpty() || e.getWorld().isClient) return false;
+        for (Zone z : ZONES.values()) {
+            if (z.world != e.getWorld()) continue;
+            if (entityOwner != null && z.owner.equals(entityOwner)) continue;
+            if (e.squaredDistanceTo(z.center) <= z.radius * z.radius) return true;
+        }
+        return false;
+    }
+
     public static void start(ServerPlayerEntity p, ServerWorld w, StandData d, double radius, int dur) {
         Zone old = ZONES.remove(p.getUuid());
         if (old != null) release(old, false);
@@ -98,7 +112,6 @@ public final class TimeStop {
             UUID id = e.getUuid();
             Frozen f = z.frozen.get(id);
             if (e instanceof ProjectileEntity pe) {
-                if (pe.getOwner() == owner) continue;                       // власні снаряди летять далі
                 if (f == null) {
                     if (pe.getVelocity().lengthSquared() < 0.0025) continue;  // уже встромлена стріла
                     z.frozen.put(id, new Frozen(pe.hasNoGravity(), pe.getVelocity()));

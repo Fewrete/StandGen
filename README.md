@@ -1,4 +1,4 @@
-# StandGen 0.2.9b (Fabric 1.20.1)
+# StandGen 0.2.9c (Fabric 1.20.1)
 
 Stands that are generated from **how you play**. Your actions decide your stand's type, look and abilities, and the stand
 evolves together with your progress through the game. Inspired by the "stand" idea from JoJo, with no copied characters or assets.
@@ -6,9 +6,12 @@ evolves together with your progress through the game. Inspired by the "stand" id
 - Requires: **Fabric Loader** + **Fabric API** (the only dependency), Minecraft 1.20.1, Java 17.
 - Languages: English, Ukrainian (uk_ua), Russian (ru_ru), German (de_de).
 
-## What's new in this update (0.2.9b)
+## What's new in this update (0.2.9c)
 - **Weapon form reworked: a real weapon.** The stand no longer flies around and attacks by itself. Press the summon key to **draw the weapon into your hand**; press it again
   to **put it away**, and it hangs on your back. The weapon is always manual (the `G` key does nothing for it). Skills, including the weapon throw, need the weapon in your hand.
+- **Weapon form no longer attacks by itself.** An automatic strike at nearby enemies was left over from the Armor form and is now removed; you hit with the weapon yourself.
+- **Time Stop now also freezes arrows and tridents** (including your own), and the thrown weapon of other players. The stand that stopped time is not stopped itself.
+- **Stand Discs are given empty.** Put your stand on one by holding right-click, as before.
 - **Weapon throw works like a trident.** When you throw the weapon it leaves your hand and your inventory, and it comes back to your hand together with the flying weapon.
   Until then you cannot draw another one. If your hands are full when it returns, it hangs on your back.
 - **Swarm in manual control** now circles around you instead of staying beside you.
@@ -60,7 +63,7 @@ Your stand and its stats appear in chat when it awakens and with `/stand info`. 
 - All stand messages (awakening, evolution, `/stand info`) are private to the player. Nothing is broadcast to the server chat.
 
 ## Commands
-`/stand info` prints your stand in chat. `/stand menu` opens the soul menu. For operators: `/stand awaken`, `/stand reset`, `/stand stage 0..8` (for testing skills).
+`/stand info` prints your stand in chat. `/stand menu` opens the soul menu. For operators: `/stand awaken`, `/stand reset`, `/stand stage 0..8`, `/stand cooldown` (reset all cooldowns), `/stand disc` (an empty disc) and `/stand disc copy` (a disc with a copy of your stand), all for testing.
 
 ## For developers
 - `StatCollector.register(...)` lets other mods add soul scores. `Progression.addMilestone(...)` adds stage milestones.
