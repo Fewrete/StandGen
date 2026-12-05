@@ -1,5 +1,7 @@
 pluginManagement {
     repositories {
+        // дзеркало Maven Central від Google першим: Maven Central іноді відповідає 429 (забагато запитів) серверам GitHub
+        maven { name = 'CentralMirror'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
         mavenCentral()
         gradlePluginPortal()

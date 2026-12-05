@@ -1,4 +1,4 @@
-# StandGen 0.2.9c (Fabric 1.20.1)
+# StandGen 0.2.9d (Fabric 1.20.1)
 
 Stands that are generated from **how you play**. Your actions decide your stand's type, look and abilities, and the stand
 evolves together with your progress through the game. Inspired by the "stand" idea from JoJo, with no copied characters or assets.
@@ -6,9 +6,10 @@ evolves together with your progress through the game. Inspired by the "stand" id
 - Requires: **Fabric Loader** + **Fabric API** (the only dependency), Minecraft 1.20.1, Java 17.
 - Languages: English, Ukrainian (uk_ua), Russian (ru_ru), German (de_de).
 
-## What's new in this update (0.2.9c)
+## What's new in this update (0.2.9c and 0.2.9d)
 - **Weapon form reworked: a real weapon.** The stand no longer flies around and attacks by itself. Press the summon key to **draw the weapon into your hand**; press it again
   to **put it away**, and it hangs on your back. The weapon is always manual (the `G` key does nothing for it). Skills, including the weapon throw, need the weapon in your hand.
+- **0.2.9d: build fix only.** The build now uses a mirror of Maven Central and retries, because GitHub sometimes gets "429 Too Many Requests" while downloading libraries. No gameplay changes.
 - **Weapon form no longer attacks by itself.** An automatic strike at nearby enemies was left over from the Armor form and is now removed; you hit with the weapon yourself.
 - **Time Stop now also freezes arrows and tridents** (including your own), and the thrown weapon of other players. The stand that stopped time is not stopped itself.
 - **Stand Discs are given empty.** Put your stand on one by holding right-click, as before.
