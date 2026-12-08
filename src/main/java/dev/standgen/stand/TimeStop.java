@@ -1,6 +1,11 @@
 package dev.standgen.stand;
 
 import dev.standgen.entity.StandFxEntity;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -13,6 +18,8 @@ import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.TypedActionResult;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 
@@ -33,7 +40,9 @@ public final class TimeStop {
     private static final class Frozen {
         final boolean noGravity;
         final Vec3d velocity;
-        Frozen(boolean noGravity, Vec3d velocity) { this.noGravity = noGravity; this.velocity = velocity; }
+        /** Для снарядів: майже нульова швидкість у ТОМУ Ж напрямку, щоб стріла не крутилась і зберігала нахил. */
+        final Vec3d hold;
+        Frozen(boolean noGravity, Vec3d velocity, Vec3d hold) { this.noGravity = noGravity; this.velocity = velocity; this.hold = hold; }
     }
 
     private static final class Zone {
@@ -53,6 +62,35 @@ public final class TimeStop {
     private static final Map<UUID, Zone> ZONES = new HashMap<>();
 
     public static boolean isActive(UUID owner) { return ZONES.containsKey(owner); }
+
+    /** Швидкість завислого снаряда (блоків за тік): майже стоїть, але дивиться в той самий бік. За 8 с зсувається менш ніж на пів блока. */
+    private static final double HOLD_SPEED = 0.0016;
+    /** Чи завмирають ІНШІ гравці у зоні. Вимкнути = гравці вільно діють під час чужої Зупинки часу. */
+    public static final boolean FREEZE_PLAYERS = true;
+
+    /** Чи гравець завмер у чужій Зупинці часу (не може бити, користуватися предметами й стендом). */
+    public static boolean isPlayerFrozen(net.minecraft.entity.player.PlayerEntity p) {
+        if (!FREEZE_PLAYERS || ZONES.isEmpty() || p.getWorld().isClient || p.isSpectator()) return false;
+        for (Zone z : ZONES.values()) {
+            if (z.world != p.getWorld() || z.owner.equals(p.getUuid())) continue;
+            if (p.squaredDistanceTo(z.center) <= z.radius * z.radius) return true;
+        }
+        return false;
+    }
+
+    /** Блокує удари й користування предметами у завмерлих гравців. Викликати один раз при запуску мода. */
+    public static void register() {
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
+                isPlayerFrozen(player) ? ActionResult.FAIL : ActionResult.PASS);
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, dir) ->
+                isPlayerFrozen(player) ? ActionResult.FAIL : ActionResult.PASS);
+        UseBlockCallback.EVENT.register((player, world, hand, hit) ->
+                isPlayerFrozen(player) ? ActionResult.FAIL : ActionResult.PASS);
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hit) ->
+                isPlayerFrozen(player) ? ActionResult.FAIL : ActionResult.PASS);
+        UseItemCallback.EVENT.register((player, world, hand) ->
+                isPlayerFrozen(player) ? TypedActionResult.fail(player.getStackInHand(hand)) : TypedActionResult.pass(player.getStackInHand(hand)));
+    }
 
     /**
      * Чи завис цей об'єкт у чужій зупинці часу (для зброї, що летить, яку рухає сам мод). Стенд, що зупинив час, не зупиняється,
@@ -113,20 +151,29 @@ public final class TimeStop {
             Frozen f = z.frozen.get(id);
             if (e instanceof ProjectileEntity pe) {
                 if (f == null) {
-                    if (pe.getVelocity().lengthSquared() < 0.0025) continue;  // уже встромлена стріла
-                    z.frozen.put(id, new Frozen(pe.hasNoGravity(), pe.getVelocity()));
+                    Vec3d v0 = pe.getVelocity();
+                    if (v0.lengthSquared() < 0.0025) continue;                 // уже встромлена стріла
+                    Vec3d hold = v0.normalize().multiply(HOLD_SPEED);
+                    z.frozen.put(id, new Frozen(pe.hasNoGravity(), v0, hold));
                     pe.setNoGravity(true);
-                    pe.setVelocity(Vec3d.ZERO);
+                    pe.setVelocity(hold);                                      // не нуль, щоб напрямок (нахил стріли) не скидався
                     pe.velocityModified = true;
                 } else {
-                    pe.setVelocity(Vec3d.ZERO);
+                    pe.setVelocity(f.hold);
                     if (now % 10 == 0) pe.velocityModified = true;
                 }
                 seen.add(id);
+            } else if (e instanceof ServerPlayerEntity sp) {
+                // інші гравці завмирають: не ходять (Сповільнення), не стрибають (інакше пересувалися б стрибками з бігу), повільно падають
+                if (FREEZE_PLAYERS && !sp.isSpectator() && now % 4 == 0) {
+                    sp.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 8, 6, false, false));
+                    sp.addStatusEffect(new StatusEffectInstance(StatusEffects.JUMP_BOOST, 8, -10, false, false));
+                    sp.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOW_FALLING, 8, 0, false, false));
+                }
             } else if (e instanceof LivingEntity le) {
                 if (le instanceof PlayerEntity || !Abilities.validTarget(le, owner)) continue;
                 if (f == null) {
-                    z.frozen.put(id, new Frozen(le.hasNoGravity(), Vec3d.ZERO));
+                    z.frozen.put(id, new Frozen(le.hasNoGravity(), Vec3d.ZERO, Vec3d.ZERO));
                     le.setNoGravity(true);
                     le.velocityModified = true;
                 }

@@ -101,7 +101,14 @@ public class StandFxEntity extends Entity {
 
     /** Сфера зупинки часу: розширюється, тримається, стискається. */
     public static void spawnSphere(ServerWorld w, Vec3d pos, int c1, int c2, float radius, int life) {
-        w.spawnEntity(make(w, SPHERE, pos, c1, c2, radius, life));
+        spawnSphere(w, pos, c1, c2, radius, life, 0);
+    }
+
+    /** style: 0 = Зупинка часу (годинник клацає повільно), 1 = Сповільнення часу (стрілки годинника швидко біжать). */
+    public static void spawnSphere(ServerWorld w, Vec3d pos, int c1, int c2, float radius, int life, int style) {
+        StandFxEntity e = make(w, SPHERE, pos, c1, c2, radius, life);
+        e.dataTracker.set(WEAPON, style);
+        w.spawnEntity(e);
     }
 
     /** Ударна хвиля, що розходиться від точки. */
@@ -147,9 +154,10 @@ public class StandFxEntity extends Entity {
             case THROWN -> tickThrown(w);
             case SPHERE -> {
                 // тихий тікаючий годинник, поки час зупинено
-                if (ticks % 10 == 0 && ticks < getLife() - 10) {
+                boolean fast = getWeaponKind() == 1;     // Сповільнення часу: годинник клацає частіше й вище
+                if (ticks % (fast ? 3 : 10) == 0 && ticks < getLife() - 10) {
                     w.playSound(null, getX(), getY(), getZ(), SoundEvents.BLOCK_COMPARATOR_CLICK,
-                            SoundCategory.PLAYERS, 0.5f, 0.6f);
+                            SoundCategory.PLAYERS, 0.5f, fast ? 1.3f : 0.6f);
                 }
             }
             default -> {}

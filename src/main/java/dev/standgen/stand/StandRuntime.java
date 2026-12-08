@@ -13,6 +13,9 @@ import net.minecraft.item.Items;
 import net.minecraft.network.PacketByteBuf;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ai.brain.Brain;
+import net.minecraft.entity.ai.brain.MemoryModuleType;
+import net.minecraft.entity.mob.MobEntity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
@@ -394,8 +397,26 @@ public final class StandRuntime {
     }
 
     /** Щотіка: чистка загублених предметів броні, пасивки й ближній бій броні. */
+    /**
+     * Моби не повинні нападати на стенд. Раніше його "бачили", наприклад, піглини й кидалися на нього навіть тоді,
+     * коли на гравці золота броня. Шкоди стенд не отримує, тож лише скидаємо мобам цю ціль (раз на 5 тіків).
+     */
+    private static void calmMobs(MinecraftServer server) {
+        for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
+            StandEntity s = getStand(p);
+            if (s == null) continue;
+            for (MobEntity m : ((ServerWorld) p.getWorld()).getEntitiesByClass(MobEntity.class, s.getBoundingBox().expand(24), x -> true)) {
+                if (m.getTarget() == s) m.setTarget(null);
+                Brain<?> br = m.getBrain();
+                if (br.getOptionalMemory(MemoryModuleType.ATTACK_TARGET).filter(t -> t == s).isPresent()) br.forget(MemoryModuleType.ATTACK_TARGET);
+                if (br.getOptionalMemory(MemoryModuleType.ANGRY_AT).filter(u -> u.equals(s.getUuid())).isPresent()) br.forget(MemoryModuleType.ANGRY_AT);
+            }
+        }
+    }
+
     public static void tickArmor(MinecraftServer server) {
         tickMorph(server);
+        if (server.getTicks() % 5 == 0) calmMobs(server);
         int now = server.getTicks();
         StandManager mgr = StandManager.get(server);
         for (ServerPlayerEntity p : server.getPlayerManager().getPlayerList()) {
@@ -592,6 +613,7 @@ public final class StandRuntime {
     }
 
     public static void useAbility(ServerPlayerEntity p, int slot) {
+        if (TimeStop.isPlayerFrozen(p)) return;      // у чужій Зупинці часу стендом користуватися не можна
         StandData d = StandManager.get(p.getServer()).get(p.getUuid());
         if (d == null) { msg(p, "msg.standgen.no_stand", Formatting.RED); return; }
         StandEntity s = null;

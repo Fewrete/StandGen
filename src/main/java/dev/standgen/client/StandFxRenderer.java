@@ -121,7 +121,7 @@ public class StandFxRenderer extends EntityRenderer<StandFxEntity> {
         if (flash > 0f) sphere(mat, vc, rad * 0.9f, 10, 16, white, 0.35f * flash);
         // годинник на землі: кільце, 12 позначок і стрілки, що клацають
         float rc = Math.min(rad * 0.5f, 6f);
-        if (rc > 0.8f) clock(mat, vc, rc, t, c2, white);
+        if (rc > 0.8f) clock(mat, vc, rc, t, c2, white, e.getWeaponKind() == 1);
         m.pop();
     }
 
@@ -180,7 +180,7 @@ public class StandFxRenderer extends EntityRenderer<StandFxEntity> {
         quad(m, vc, c, a, x0 - px, y, z0 - pz, x0 + px, y, z0 + pz, x1 + px, y, z1 + pz, x1 - px, y, z1 - pz);
     }
 
-    private static void clock(Matrix4f m, VertexConsumer vc, float rc, float t, float[] c, float[] hand) {
+    private static void clock(Matrix4f m, VertexConsumer vc, float rc, float t, float[] c, float[] hand, boolean fast) {
         float y = 0.08f;
         annulus(m, vc, y, rc - 0.12f, rc, 48, c, 0.7f);
         for (int i = 0; i < 12; i++) {
@@ -188,8 +188,9 @@ public class StandFxRenderer extends EntityRenderer<StandFxEntity> {
             boolean major = i % 3 == 0;
             spoke(m, vc, y, ang, rc - (major ? 0.7f : 0.4f), rc - 0.15f, major ? 0.07f : 0.04f, c, 0.8f);
         }
-        float minute = (float) Math.floor(t / 4f) * (MathHelper.TAU / 60f);   // клацає кожні 4 тіки
-        float hour = t * 0.004f;
+        // Зупинка часу: хвилинна стрілка клацає кожні 4 тіки; Сповільнення: стрілки швидко біжать по колу
+        float minute = fast ? t * 0.55f : (float) Math.floor(t / 4f) * (MathHelper.TAU / 60f);
+        float hour = fast ? t * 0.07f : t * 0.004f;
         spoke(m, vc, y + 0.01f, -MathHelper.HALF_PI + hour, 0f, rc * 0.5f, 0.1f, hand, 0.9f);
         spoke(m, vc, y + 0.01f, -MathHelper.HALF_PI + minute, 0f, rc * 0.85f, 0.05f, hand, 0.9f);
     }

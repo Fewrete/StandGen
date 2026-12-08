@@ -336,6 +336,7 @@ public class StandGenMod implements ModInitializer {
         ElementSignals.register();
         AnimalRide.register();
         AnimalSignals.register();
+        TimeStop.register();
 
         // Еволюція: раз на 5 секунд перевіряємо прогрес
         ServerTickEvents.END_SERVER_TICK.register(server -> {
