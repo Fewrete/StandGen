@@ -18,7 +18,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v3
         with:
           gradle-version: 8.6
-      - name: Build (до 3 спроб: завантаження бібліотек іноді тимчасово блокується)
+      - name: build.yml
         run: |
           for i in 1 2 3; do
             gradle build --no-daemon && exit 0
