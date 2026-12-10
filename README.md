@@ -1,4 +1,4 @@
-# StandGen 0.2.9e (Fabric 1.20.1)
+# StandGen 0.2.9f (Fabric 1.20.1)
 
 Stands that are generated from **how you play**. Your actions decide your stand's type, look and abilities, and the stand
 evolves together with your progress through the game. Inspired by the "stand" idea from JoJo, with no copied characters or assets.
@@ -6,9 +6,14 @@ evolves together with your progress through the game. Inspired by the "stand" id
 - Requires: **Fabric Loader** + **Fabric API** (the only dependency), Minecraft 1.20.1, Java 17.
 - Languages: English, Ukrainian (uk_ua), Russian (ru_ru), German (de_de).
 
-## What's new in this update (0.2.9c to 0.2.9e)
+## What's new in this update (0.2.9c to 0.2.9f)
 - **Weapon form reworked: a real weapon.** The stand no longer flies around and attacks by itself. Press the summon key to **draw the weapon into your hand**; press it again
   to **put it away**, and it hangs on your back. The weapon is always manual (the `G` key does nothing for it). Skills, including the weapon throw, need the weapon in your hand.
+- **Screen effect in Time Stop and Time Slow:** while you are inside the sphere the picture turns grey like an old film, with dark edges and a flash at the start.
+- **Time Slow also slows arrows, tridents and other projectiles** inside the sphere (they fly at a quarter of their speed).
+- **Time Stop now holds more things:** creepers no longer explode, lit TNT (also from redstone) and falling blocks stand still, minecarts stop. Fireworks are not frozen.
+- **Operator commands accept a player:** every command now takes an optional player (for example `/stand stage 8 Name`). New: `/stand stat <power|speed|range|durability|precision|mastery> <0-100> [player]` forces a stat for testing, `/stand stat reset [player]` removes it.
+- The stand can no longer be hurt or picked as a target by most mobs.
 - **Time Slow now has a sphere** with a clock whose hands race around, instead of the slow ticking of Time Stop.
 - **Time Stop details.** Frozen arrows and tridents keep their direction. Other players inside the sphere are frozen too: they cannot walk, jump, hit, use items or use their stand.
   Players who fall slowly drift down. The player who stopped time is not affected.
@@ -68,7 +73,7 @@ Your stand and its stats appear in chat when it awakens and with `/stand info`. 
 - All stand messages (awakening, evolution, `/stand info`) are private to the player. Nothing is broadcast to the server chat.
 
 ## Commands
-`/stand info` prints your stand in chat. `/stand menu` opens the soul menu. For operators: `/stand awaken`, `/stand reset`, `/stand stage 0..8`, `/stand cooldown` (reset all cooldowns), `/stand disc` (an empty disc) and `/stand disc copy` (a disc with a copy of your stand), all for testing.
+`/stand info` prints your stand in chat. `/stand menu` opens the soul menu. For operators (all accept an optional player name at the end): `/stand awaken`, `/stand reset`, `/stand stage 0..8`, `/stand cooldown` (reset all cooldowns), `/stand stat ...` (force a stat), `/stand disc` (an empty disc) and `/stand disc copy` (a disc with a copy of a stand), all for testing.
 
 ## For developers
 - `StatCollector.register(...)` lets other mods add soul scores. `Progression.addMilestone(...)` adds stage milestones.

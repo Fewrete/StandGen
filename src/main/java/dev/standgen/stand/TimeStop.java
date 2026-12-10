@@ -7,6 +7,11 @@ import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.FallingBlockEntity;
+import net.minecraft.entity.TntEntity;
+import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.entity.projectile.FireworkRocketEntity;
+import net.minecraft.entity.vehicle.AbstractMinecartEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
@@ -52,10 +57,15 @@ public final class TimeStop {
         final double radius;
         final int end;
         final int color1, color2;
+        /** 0 = повна зупинка часу; більше нуля = Сповільнення часу (снаряди летять із цією часткою швидкості). */
+        final double slow;
         final Map<UUID, Frozen> frozen = new HashMap<>();
         Zone(UUID owner, ServerWorld world, Vec3d center, double radius, int end, int c1, int c2) {
+            this(owner, world, center, radius, end, c1, c2, 0.0);
+        }
+        Zone(UUID owner, ServerWorld world, Vec3d center, double radius, int end, int c1, int c2, double slow) {
             this.owner = owner; this.world = world; this.center = center; this.radius = radius;
-            this.end = end; this.color1 = c1; this.color2 = c2;
+            this.end = end; this.color1 = c1; this.color2 = c2; this.slow = slow;
         }
     }
 
@@ -72,7 +82,7 @@ public final class TimeStop {
     public static boolean isPlayerFrozen(net.minecraft.entity.player.PlayerEntity p) {
         if (!FREEZE_PLAYERS || ZONES.isEmpty() || p.getWorld().isClient || p.isSpectator()) return false;
         for (Zone z : ZONES.values()) {
-            if (z.world != p.getWorld() || z.owner.equals(p.getUuid())) continue;
+            if (z.slow > 0 || z.world != p.getWorld() || z.owner.equals(p.getUuid())) continue;
             if (p.squaredDistanceTo(z.center) <= z.radius * z.radius) return true;
         }
         return false;
@@ -99,7 +109,7 @@ public final class TimeStop {
     public static boolean isFrozenFor(Entity e, UUID entityOwner) {
         if (ZONES.isEmpty() || e.getWorld().isClient) return false;
         for (Zone z : ZONES.values()) {
-            if (z.world != e.getWorld()) continue;
+            if (z.slow > 0 || z.world != e.getWorld()) continue;
             if (entityOwner != null && z.owner.equals(entityOwner)) continue;
             if (e.squaredDistanceTo(z.center) <= z.radius * z.radius) return true;
         }
@@ -116,6 +126,13 @@ public final class TimeStop {
         StandFxEntity.spawnPulse(w, c, d.color1, d.color2, (float) radius, 14);
         w.playSound(null, c.x, c.y, c.z, SoundEvents.ENTITY_ENDERMAN_TELEPORT, SoundCategory.PLAYERS, 1f, 0.5f);
         w.playSound(null, c.x, c.y, c.z, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.PLAYERS, 1f, 0.5f);
+    }
+
+    /** Сповільнення часу: снаряди в зоні летять повільніше (мобів сповільнює сама здібність). Сферу малює здібність. */
+    public static void startSlow(ServerPlayerEntity p, ServerWorld w, StandData d, double radius, int dur) {
+        Zone old = ZONES.remove(p.getUuid());
+        if (old != null) release(old, false);
+        ZONES.put(p.getUuid(), new Zone(p.getUuid(), w, p.getPos(), radius, p.getServer().getTicks() + dur, d.color1, d.color2, 0.25));
     }
 
     /** Щотіка (END_SERVER_TICK). */
@@ -149,11 +166,13 @@ public final class TimeStop {
             if (e.squaredDistanceTo(z.center) > r * r) continue;
             UUID id = e.getUuid();
             Frozen f = z.frozen.get(id);
+            if (e instanceof FireworkRocketEntity) continue;       // феєрверки лишаємо як є: їхній запас польоту не можна призупинити, вони б просто зникали
             if (e instanceof ProjectileEntity pe) {
                 if (f == null) {
                     Vec3d v0 = pe.getVelocity();
                     if (v0.lengthSquared() < 0.0025) continue;                 // уже встромлена стріла
-                    Vec3d hold = v0.normalize().multiply(HOLD_SPEED);
+                    // повна зупинка: майже нуль у тому ж напрямку; сповільнення: та сама швидкість, помножена на частку, без гравітації
+                    Vec3d hold = z.slow > 0 ? v0.multiply(z.slow) : v0.normalize().multiply(HOLD_SPEED);
                     z.frozen.put(id, new Frozen(pe.hasNoGravity(), v0, hold));
                     pe.setNoGravity(true);
                     pe.setVelocity(hold);                                      // не нуль, щоб напрямок (нахил стріли) не скидався
@@ -163,6 +182,26 @@ public final class TimeStop {
                     if (now % 10 == 0) pe.velocityModified = true;
                 }
                 seen.add(id);
+            } else if (z.slow > 0) {
+                continue;                                              // Сповільнення діє лише на снаряди
+            } else if (e instanceof TntEntity tnt) {
+                // запалений ТНТ (у т. ч. від редстоуну) не вибухає, поки час зупинено
+                if (f == null) {
+                    z.frozen.put(id, new Frozen(tnt.hasNoGravity(), Vec3d.ZERO, Vec3d.ZERO));
+                    tnt.setNoGravity(true);
+                }
+                tnt.setVelocity(Vec3d.ZERO);
+                tnt.setFuse(tnt.getFuse() + 1);
+                seen.add(id);
+            } else if (e instanceof FallingBlockEntity fb) {
+                if (f == null) {
+                    z.frozen.put(id, new Frozen(fb.hasNoGravity(), Vec3d.ZERO, Vec3d.ZERO));
+                    fb.setNoGravity(true);
+                }
+                fb.setVelocity(Vec3d.ZERO);
+                seen.add(id);
+            } else if (e instanceof AbstractMinecartEntity mc) {
+                mc.setVelocity(Vec3d.ZERO);                            // вагонетки стоять на місці
             } else if (e instanceof ServerPlayerEntity sp) {
                 // інші гравці завмирають: не ходять (Сповільнення), не стрибають (інакше пересувалися б стрибками з бігу), повільно падають
                 if (FREEZE_PLAYERS && !sp.isSpectator() && now % 4 == 0) {
@@ -178,6 +217,10 @@ public final class TimeStop {
                     le.velocityModified = true;
                 }
                 le.setVelocity(Vec3d.ZERO);
+                if (le instanceof CreeperEntity cr) {                  // кріпер не підривається: запал щотіка скидається
+                    cr.setFuseSpeed(-1);
+                    cr.setTarget(null);
+                }
                 if (now % 4 == 0) {
                     le.addStatusEffect(new StatusEffectInstance(StatusEffects.SLOWNESS, 8, 6, false, false));
                     le.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 8, 3, false, false));

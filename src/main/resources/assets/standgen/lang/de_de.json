@@ -191,5 +191,7 @@
   "msg.standgen.weapon_manual": "Die Waffenform ist immer manuell: ziehe die Waffe mit der Beschwörungstaste.",
   "msg.standgen.weapon_away": "Die Waffe ist noch unterwegs.",
   "msg.standgen.cooldown_reset": "Alle Abklingzeiten wurden zurückgesetzt.",
-  "msg.standgen.disc_blank": "Eine leere Stand-Disc wurde hinzugefügt."
+  "msg.standgen.disc_blank": "Eine leere Stand-Disc wurde hinzugefügt.",
+  "msg.standgen.stat_set": "%s auf %s gesetzt",
+  "msg.standgen.stat_reset": "Alle Testwerte der Werte wurden zurückgesetzt."
 }

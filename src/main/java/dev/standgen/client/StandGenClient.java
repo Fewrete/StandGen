@@ -33,6 +33,7 @@ public class StandGenClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        TimeOverlay.register();
         EntityModelLayerRegistry.registerModelLayer(StandModels.HUMANOID, StandModels::humanoid);
         EntityModelLayerRegistry.registerModelLayer(StandModels.WORN, StandModels::worn);
         EntityModelLayerRegistry.registerModelLayer(StandModels.WEAPON, StandModels::weapon);

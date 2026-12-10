@@ -25,6 +25,8 @@ public class StandData {
     public Element element = Element.NONE;   // стихія (визначається при пробудженні, зберігається)
     /** Покрас стихії: 0 = звичайний, 1 = рідкісний (синій вогонь, червоний пісок...); -1 = ще не визначено (береться з seed). */
     public int variant = -1;
+    /** Тестові перевизначення характеристик (команда /stand stat): сила, швидкість, дальність, стійкість, точність, майстерність. -1 = не задано. */
+    public int[] statSet = {-1, -1, -1, -1, -1, -1};
     public Animal animal = Animal.NONE;      // тварина форми ANIMAL (визначається при пробудженні, зберігається)
 
     // Похідне (перераховується через recalc)
@@ -135,6 +137,14 @@ public class StandData {
         if (animal != Animal.NONE && element == Element.NONE) {
             color1 = MathHelper.hsvToRgb(frac(animal.hue + (r.nextFloat() - 0.5f) * 0.03f), animal.sat, animal.val);
         }
+
+        // тестові перевизначення (команда /stand stat) мають останнє слово
+        if (statSet[0] >= 0) power = statSet[0];
+        if (statSet[1] >= 0) speed = statSet[1];
+        if (statSet[2] >= 0) range = statSet[2];
+        if (statSet[3] >= 0) durability = statSet[3];
+        if (statSet[4] >= 0) precision = statSet[4];
+        if (statSet[5] >= 0) mastery = statSet[5];
 
         bulk = 0.85f + durability / 250f;
         height = 0.95f + power / 400f + stage * 0.02f;
@@ -288,6 +298,7 @@ public class StandData {
         n.putInt("form", formId);
         n.putInt("el", element.id);
         n.putInt("elv", variant);
+        n.putIntArray("so", statSet);
         n.putInt("an", animal.id);
         for (int i = 0; i < scores.length; i++) n.putFloat("s" + i, scores[i]);
         return n;
@@ -304,6 +315,10 @@ public class StandData {
         d.formId = n.contains("form") ? n.getInt("form") : -1;
         d.element = Element.byId(n.contains("el") ? n.getInt("el") : 0);
         d.variant = n.contains("elv") ? n.getInt("elv") : -1;
+        if (n.contains("so")) {
+            int[] so = n.getIntArray("so");
+            if (so.length == 6) d.statSet = so;
+        }
         d.animal = Animal.byId(n.contains("an") ? n.getInt("an") : 0);
         for (int i = 0; i < d.scores.length; i++) d.scores[i] = n.getFloat("s" + i);
         d.recalc();

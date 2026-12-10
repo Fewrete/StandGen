@@ -537,6 +537,8 @@ public class StandEntity extends LivingEntity {
         return false;
     }
     @Override public boolean isPushable() { return false; }
+    /** Нетравмований: частина ШІ мобів не вибирає такі цілі (стенд має запас здоров'я, як у Jade, але шкоди не отримує). */
+    @Override public boolean isInvulnerable() { return true; }
     @Override public void pushAway(Entity entity) {}
     @Override public boolean canHit() { return false; }
     @Override public boolean isAttackable() { return false; }

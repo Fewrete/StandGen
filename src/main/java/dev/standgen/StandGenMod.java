@@ -1,6 +1,7 @@
 package dev.standgen;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import dev.standgen.entity.StandEntity;
 import dev.standgen.entity.StandFxEntity;
 import dev.standgen.item.StandArmorItem;
@@ -40,7 +41,9 @@ import net.minecraft.loot.provider.number.ConstantLootNumberProvider;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
 import net.minecraft.registry.tag.DamageTypeTags;
+import net.minecraft.command.argument.EntityArgumentType;
 import net.minecraft.server.command.CommandManager;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
@@ -385,80 +388,162 @@ public class StandGenMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> StandRuntime.clear());
 
         // ---- команди ----
-        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> dispatcher.register(
-                CommandManager.literal("stand")
-                        .then(CommandManager.literal("info").executes(ctx -> {
-                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
-                            StandData d = StandManager.get(ctx.getSource().getServer()).get(p.getUuid());
-                            if (d == null) {
-                                ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.no_stand"), false);
-                                return 0;
-                            }
-                            for (Text t : d.describe()) ctx.getSource().sendFeedback(() -> t, false);
-                            return 1;
-                        }))
-                        .then(CommandManager.literal("menu").executes(ctx -> {
-                            openMenu(ctx.getSource().getPlayerOrThrow());
-                            return 1;
-                        }))
-                        .then(CommandManager.literal("awaken").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
-                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
-                            StandRuntime.dismiss(p);
-                            StandGenerator.awaken(p);
-                            return 1;
-                        }))
-                        // /stand cooldown: скинути всі перезарядки здібностей (для тестів)
-                        .then(CommandManager.literal("cooldown").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
-                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
-                            StandRuntime.resetCooldowns(p);
-                            ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.cooldown_reset"), false);
-                            return 1;
-                        }))
-                        // /stand disc: ПОРОЖНІЙ диск (стенд на нього записують, утримуючи ПКМ). /stand disc copy: диск із КОПІЄЮ твого стенда (для тестів)
-                        .then(CommandManager.literal("disc").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
-                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
-                            p.giveItemStack(new net.minecraft.item.ItemStack(STAND_DISC));
-                            ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.disc_blank"), false);
-                            return 1;
-                        }).then(CommandManager.literal("copy").executes(ctx -> {
-                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
-                            StandData d = StandManager.get(ctx.getSource().getServer()).get(p.getUuid());
-                            if (d == null) {
-                                ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.no_stand"), false);
-                                return 0;
-                            }
-                            net.minecraft.item.ItemStack disc = new net.minecraft.item.ItemStack(STAND_DISC);
-                            dev.standgen.item.StandDiscItem.store(disc, d);
-                            p.giveItemStack(disc);
-                            ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.disc_given"), false);
-                            return 1;
-                        })))
-                        .then(CommandManager.literal("reset").requires(src -> src.hasPermissionLevel(2)).executes(ctx -> {
-                            ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
-                            StandRuntime.dismiss(p);
-                            StandManager.get(ctx.getSource().getServer()).remove(p.getUuid());
-                            sendHasStand(p, false);
-                            ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.reset"), false);
-                            return 1;
-                        }))
-                        // для тестування: /stand stage 0..8 (реальний прогрес може підняти стадію назад)
-                        .then(CommandManager.literal("stage").requires(src -> src.hasPermissionLevel(2))
-                                .then(CommandManager.argument("n", IntegerArgumentType.integer(0, 8)).executes(ctx -> {
-                                    ServerPlayerEntity p = ctx.getSource().getPlayerOrThrow();
-                                    StandManager m = StandManager.get(ctx.getSource().getServer());
-                                    StandData d = m.get(p.getUuid());
-                                    if (d == null) {
-                                        ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.no_stand"), false);
-                                        return 0;
-                                    }
-                                    d.stage = IntegerArgumentType.getInteger(ctx, "n");
-                                    d.milestones = (1 << d.stage) - 1;
-                                    d.recalc();
-                                    m.markDirty();
-                                    StandRuntime.refreshItems(p, d);
-                                    sendStandData(p);
-                                    ctx.getSource().sendFeedback(() -> Text.translatable("msg.standgen.stage_set", d.stage), false);
-                                    return 1;
-                                })))));
+        registerCommands();
+    }
+
+    // ================= команди =================
+    private static final String[] STAT_NAMES = {"power", "speed", "range", "durability", "precision", "mastery"};
+
+    private static boolean op(ServerCommandSource src) { return src.hasPermissionLevel(2); }
+
+    private static void feedback(ServerCommandSource src, Text t) { src.sendFeedback(() -> t, false); }
+
+    private static StandData standOf(ServerCommandSource src, ServerPlayerEntity p) {
+        StandData d = StandManager.get(src.getServer()).get(p.getUuid());
+        if (d == null) feedback(src, Text.translatable("msg.standgen.no_stand"));
+        return d;
+    }
+
+    private static int cmdInfo(ServerCommandSource src, ServerPlayerEntity p) {
+        StandData d = standOf(src, p);
+        if (d == null) return 0;
+        for (Text t : d.describe()) feedback(src, t);
+        return 1;
+    }
+
+    private static int cmdAwaken(ServerCommandSource src, ServerPlayerEntity p) {
+        StandRuntime.dismiss(p);
+        StandGenerator.awaken(p);
+        return 1;
+    }
+
+    private static int cmdReset(ServerCommandSource src, ServerPlayerEntity p) {
+        StandRuntime.dismiss(p);
+        StandManager.get(src.getServer()).remove(p.getUuid());
+        sendHasStand(p, false);
+        feedback(src, Text.translatable("msg.standgen.reset"));
+        return 1;
+    }
+
+    private static int cmdCooldown(ServerCommandSource src, ServerPlayerEntity p) {
+        StandRuntime.resetCooldowns(p);
+        feedback(src, Text.translatable("msg.standgen.cooldown_reset"));
+        return 1;
+    }
+
+    /** Порожній диск отримує вибраний гравець. */
+    private static int cmdDisc(ServerCommandSource src, ServerPlayerEntity p) {
+        p.giveItemStack(new net.minecraft.item.ItemStack(STAND_DISC));
+        feedback(src, Text.translatable("msg.standgen.disc_blank"));
+        return 1;
+    }
+
+    /** Диск із копією стенда вибраного гравця отримує той, хто виконує команду (якщо це гравець). */
+    private static int cmdDiscCopy(ServerCommandSource src, ServerPlayerEntity p) {
+        StandData d = standOf(src, p);
+        if (d == null) return 0;
+        net.minecraft.item.ItemStack disc = new net.minecraft.item.ItemStack(STAND_DISC);
+        dev.standgen.item.StandDiscItem.store(disc, d);
+        ServerPlayerEntity receiver = src.getEntity() instanceof ServerPlayerEntity sp ? sp : p;
+        receiver.giveItemStack(disc);
+        feedback(src, Text.translatable("msg.standgen.disc_given"));
+        return 1;
+    }
+
+    private static int cmdStage(ServerCommandSource src, ServerPlayerEntity p, int n) {
+        StandManager m = StandManager.get(src.getServer());
+        StandData d = standOf(src, p);
+        if (d == null) return 0;
+        d.stage = n;
+        d.milestones = (1 << d.stage) - 1;
+        d.recalc();
+        m.markDirty();
+        StandRuntime.refreshItems(p, d);
+        sendStandData(p);
+        feedback(src, Text.translatable("msg.standgen.stage_set", d.stage));
+        return 1;
+    }
+
+    /** /stand stat <характеристика> <0..100> [гравець]: примусово задає характеристику (для тестів). */
+    private static int cmdStat(ServerCommandSource src, ServerPlayerEntity p, int idx, int value) {
+        StandManager m = StandManager.get(src.getServer());
+        StandData d = standOf(src, p);
+        if (d == null) return 0;
+        d.statSet[idx] = value;
+        d.recalc();
+        m.markDirty();
+        StandRuntime.refreshItems(p, d);
+        sendStandData(p);
+        feedback(src, Text.translatable("msg.standgen.stat_set", Text.translatable("standgen.stat." + STAT_NAMES[idx]), value));
+        return 1;
+    }
+
+    private static int cmdStatReset(ServerCommandSource src, ServerPlayerEntity p) {
+        StandManager m = StandManager.get(src.getServer());
+        StandData d = standOf(src, p);
+        if (d == null) return 0;
+        java.util.Arrays.fill(d.statSet, -1);
+        d.recalc();
+        m.markDirty();
+        StandRuntime.refreshItems(p, d);
+        sendStandData(p);
+        feedback(src, Text.translatable("msg.standgen.stat_reset"));
+        return 1;
+    }
+
+    private static void registerCommands() {
+        CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
+            LiteralArgumentBuilder<ServerCommandSource> stat = CommandManager.literal("stat").requires(StandGenMod::op);
+            for (int i = 0; i < STAT_NAMES.length; i++) {
+                final int idx = i;
+                stat.then(CommandManager.literal(STAT_NAMES[i])
+                        .then(CommandManager.argument("value", IntegerArgumentType.integer(0, 100))
+                                .executes(ctx -> cmdStat(ctx.getSource(), ctx.getSource().getPlayerOrThrow(), idx, IntegerArgumentType.getInteger(ctx, "value")))
+                                .then(CommandManager.argument("player", EntityArgumentType.player())
+                                        .executes(ctx -> cmdStat(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player"), idx, IntegerArgumentType.getInteger(ctx, "value"))))));
+            }
+            stat.then(CommandManager.literal("reset")
+                    .executes(ctx -> cmdStatReset(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                    .then(CommandManager.argument("player", EntityArgumentType.player())
+                            .executes(ctx -> cmdStatReset(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))));
+
+            dispatcher.register(CommandManager.literal("stand")
+                    .then(CommandManager.literal("info")
+                            .executes(ctx -> cmdInfo(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                            .then(CommandManager.argument("player", EntityArgumentType.player()).requires(StandGenMod::op)
+                                    .executes(ctx -> cmdInfo(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))))
+                    .then(CommandManager.literal("menu").executes(ctx -> {
+                        openMenu(ctx.getSource().getPlayerOrThrow());
+                        return 1;
+                    }))
+                    .then(CommandManager.literal("awaken").requires(StandGenMod::op)
+                            .executes(ctx -> cmdAwaken(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                            .then(CommandManager.argument("player", EntityArgumentType.player())
+                                    .executes(ctx -> cmdAwaken(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))))
+                    .then(CommandManager.literal("cooldown").requires(StandGenMod::op)
+                            .executes(ctx -> cmdCooldown(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                            .then(CommandManager.argument("player", EntityArgumentType.player())
+                                    .executes(ctx -> cmdCooldown(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))))
+                    // /stand disc [гравець]: порожній диск. /stand disc copy [гравець]: диск із копією стенда
+                    .then(CommandManager.literal("disc").requires(StandGenMod::op)
+                            .executes(ctx -> cmdDisc(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                            .then(CommandManager.literal("copy")
+                                    .executes(ctx -> cmdDiscCopy(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                                    .then(CommandManager.argument("player", EntityArgumentType.player())
+                                            .executes(ctx -> cmdDiscCopy(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))))
+                            .then(CommandManager.argument("player", EntityArgumentType.player())
+                                    .executes(ctx -> cmdDisc(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))))
+                    .then(CommandManager.literal("reset").requires(StandGenMod::op)
+                            .executes(ctx -> cmdReset(ctx.getSource(), ctx.getSource().getPlayerOrThrow()))
+                            .then(CommandManager.argument("player", EntityArgumentType.player())
+                                    .executes(ctx -> cmdReset(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player")))))
+                    // для тестування: /stand stage 0..8 [гравець] (реальний прогрес може підняти стадію назад)
+                    .then(CommandManager.literal("stage").requires(StandGenMod::op)
+                            .then(CommandManager.argument("n", IntegerArgumentType.integer(0, 8))
+                                    .executes(ctx -> cmdStage(ctx.getSource(), ctx.getSource().getPlayerOrThrow(), IntegerArgumentType.getInteger(ctx, "n")))
+                                    .then(CommandManager.argument("player", EntityArgumentType.player())
+                                            .executes(ctx -> cmdStage(ctx.getSource(), EntityArgumentType.getPlayer(ctx, "player"), IntegerArgumentType.getInteger(ctx, "n"))))))
+                    .then(stat));
+        });
     }
 }

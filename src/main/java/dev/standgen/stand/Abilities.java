@@ -426,6 +426,7 @@ public final class Abilities {
         p.addStatusEffect(new StatusEffectInstance(StatusEffects.SPEED, dur, 2));
         p.addStatusEffect(new StatusEffectInstance(StatusEffects.HASTE, dur, 1));
         Vec3d at = p.getPos();
+        TimeStop.startSlow(p, w, d, r, dur);                                              // снаряди в зоні летять повільніше
         StandFxEntity.spawnSphere(w, at, d.color1, d.color2, (float) r, dur + 10, 1);   // сфера з годинником, що біжить швидко
         StandFxEntity.spawnPulse(w, at, d.color1, d.color2, (float) r, 16);
         ring(w, ParticleTypes.END_ROD, at, r * 0.5, 30);

@@ -191,5 +191,7 @@
   "msg.standgen.weapon_manual": "Форма Зброя завжди ручна: дістань зброю клавішею виклику.",
   "msg.standgen.weapon_away": "Зброя ще летить.",
   "msg.standgen.cooldown_reset": "Усі перезарядки скинуто.",
-  "msg.standgen.disc_blank": "Порожній Диск Стенда додано."
+  "msg.standgen.disc_blank": "Порожній Диск Стенда додано.",
+  "msg.standgen.stat_set": "%s: встановлено %s",
+  "msg.standgen.stat_reset": "Усі тестові значення характеристик скинуто."
 }
